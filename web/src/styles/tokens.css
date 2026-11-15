@@ -1,0 +1,25 @@
+/* Design tokens. Do not add colors or fonts outside this file. */
+:root {
+  --color-bg: #FFFFFF;
+  --color-text: #111214;
+  --color-text-secondary: #3A4250;
+  --color-text-tertiary: #5E6470;
+  --color-card-gray: #F3F4F2;
+  --color-card-beige: #ECE8DD;
+  --color-card-dark: #111214;
+  --color-photo-placeholder-1: #4E6E9E;
+  --color-photo-placeholder-2: #9BB0C9;
+  --color-accent: #D9502F;
+
+  --font-sans: "Manrope", "Noto Sans KR", sans-serif;
+  --headline-letter-spacing: -0.02em;
+
+  --radius-hero: 28px;
+  --radius-card: 24px;
+  --radius-pill: 999px;
+
+  --section-gap: 96px;
+
+  --route-stroke-hero: 26px;
+  --route-stroke-card: 14px;
+}
