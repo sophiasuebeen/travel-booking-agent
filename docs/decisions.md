@@ -8,6 +8,10 @@ One line per decision: what we chose and why.
 - **One agent, three tools.** A single Google ADK `LlmAgent` with `search_flights`, `search_hotels` and `estimate_ride`. The flow is linear, so multiple agents would add debugging cost without benefit.
 - **Tools return short summaries.** At most 3 candidates, one line each, to keep the model context small.
 - **Tools don't depend on ADK.** ADK code stays in `app/agent/`; tools can be tested without an LLM.
+- **Four stage tools for the agent.** `set_trip_details -> find_flights -> choose_flight -> confirm_plan`. Each validates its input, refuses to run out of order and returns errors as messages the model can explain to the user.
+- **Hotel nights are priced from a real search.** Before a flight is picked, hotel nights are priced at the median rate for the night before move-in. Candidates have different night counts, so a made-up rate could flip the ranking.
+- **Layovers over 6 hours are hidden by default.** The cheapest-total flight in real data had a 15h38m layover; the user can relax the cap.
+- **Default model is Gemini Flash-Lite.** Larger Flash models returned 503 under load on the free tier; the model is set by `GEMINI_MODEL`.
 
 ## Data and storage
 
@@ -15,7 +19,8 @@ One line per decision: what we chose and why.
 - **No Amadeus.** The self-service API shut down in July 2026.
 - **Ride prices are estimated, not fetched.** Uber's price API needs approval and forbids price comparison, so we use a fare formula and always show a range.
 - **No booking.** We hand off to seller links. Real booking needs payments, PCI compliance and refund handling.
-
+- **ADK sessions in Postgres.** `DatabaseSessionService` keeps conversations across server restarts and lets several app instances share them.
+- **Cache and DB failures never fail a search.** Redis down means no cache; a failed search log is a warning. `/health` reports the service as degraded, not down.
 - **Alembic manages only our tables.** `trips`, `searches` and `plans` are migrated by Alembic; ADK's session tables live in the same database but are created by ADK, so autogenerate filters them out.
 - **JSONB for flight, hotel and ride snapshots in `plans`.** A plan is a frozen snapshot of what the user saw; prices change, so we store the values rather than re-query.
 - **`searches` logs every SerpApi call with a cache-hit flag** so we can see how much of the 250/month quota is left.
