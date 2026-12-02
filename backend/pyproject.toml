@@ -9,6 +9,7 @@ dependencies = [
     "httpx",
     "python-dotenv",
     "google-adk",
+    "google-auth[requests]>=2",
     "sqlalchemy[asyncio]>=2",
     "alembic",
     "psycopg[binary]>=3",

@@ -3,7 +3,6 @@
 ADK sessions live in Postgres (DatabaseSessionService), so a restart doesn't
 lose conversations. Set SESSION_STORE=memory to keep them in memory instead.
 """
-import hmac
 import logging
 import os
 import uuid
@@ -12,7 +11,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -22,13 +21,15 @@ from google.genai import types
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.agent import state as S
 from app.agent.agent import CLIENT, LANG, root_agent
+from app.auth import Principal, allowed_origins, require_principal, require_user, router as auth_router
+from app.db_models import User
 from app.calendar_ics import plan_events, to_ics
 from app.db import SessionLocal, database_url
-from app.db_models import Plan
+from app.db_models import ConversationSession, Plan
 from app.models import ArrivalPlan, FlightOption, HotelOption, RideEstimate, TripParams
 from app.providers import cache
 from app.schools import SCHOOLS, get_school
@@ -38,7 +39,6 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("arrival")
 
 APP_NAME = "arrival"
-USER_ID = "web"  # v1 has no accounts
 # The agent never changes the buffer, so the default is the one the plan was built with.
 DEFAULT_BUFFER_MIN: int = TripParams.model_fields["buffer_min"].default
 
@@ -59,22 +59,13 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="arrival", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_origins=allowed_origins(),
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
-def require_access_code(x_access_code: str | None = Header(default=None)) -> None:
-    """A shared code keeps strangers from spending our SerpApi quota and Gemini budget.
-
-    Off when APP_ACCESS_CODE is unset (local dev). /health stays open for monitoring.
-    """
-    expected = os.environ.get("APP_ACCESS_CODE")
-    if not expected:
-        return
-    if not x_access_code or not hmac.compare_digest(x_access_code, expected):
-        raise HTTPException(status_code=401, detail="access code required")
+app.include_router(auth_router)
 
 
 class ChatRequest(BaseModel):
@@ -95,22 +86,35 @@ class ChatResponse(BaseModel):
     trip: dict | None = None  # what set_trip_details saved, so the web app can show and edit it
 
 
-@app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_access_code)])
-async def chat(body: ChatRequest, request: Request) -> ChatResponse:
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat(body: ChatRequest, request: Request, principal: Principal = Depends(require_principal)) -> ChatResponse:
     sessions: BaseSessionService = request.app.state.sessions
     runner: Runner = request.app.state.runner
 
     session = None
+    user_id = principal.adk_user_id
     if body.session_id:
-        session = await sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=body.session_id)
+        with SessionLocal() as db:
+            owner = db.get(ConversationSession, body.session_id)
+            if owner is not None and owner.user_id != principal.user_id:
+                raise HTTPException(status_code=404, detail="conversation not found")
+            if owner is None and principal.user_id is not None:
+                # Never claim a legacy conversation when a user logs in.
+                raise HTTPException(status_code=404, detail="conversation not found")
+        session = await sessions.get_session(app_name=APP_NAME, user_id=user_id, session_id=body.session_id)
+        if session is None and principal.user_id is not None:
+            raise HTTPException(status_code=404, detail="conversation not found")
     if session is None:
-        session = await sessions.create_session(app_name=APP_NAME, user_id=USER_ID)
+        session = await sessions.create_session(app_name=APP_NAME, user_id=user_id)
+    with SessionLocal.begin() as db:
+        if db.get(ConversationSession, session.id) is None:
+            db.add(ConversationSession(session_id=session.id, user_id=principal.user_id))
 
     message = types.Content(role="user", parts=[types.Part(text=body.message)])
     reply = []
     try:
         async for event in runner.run_async(
-            user_id=USER_ID,
+            user_id=user_id,
             session_id=session.id,
             new_message=message,
             state_delta={CLIENT: "web", **({LANG: body.lang} if body.lang else {})},
@@ -125,7 +129,7 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         raise HTTPException(status_code=503, detail="The assistant is busy. Please try again.")
 
     # Re-read the session to get the state the tools wrote this turn.
-    state = (await sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=session.id)).state
+    state = (await sessions.get_session(app_name=APP_NAME, user_id=user_id, session_id=session.id)).state
     return ChatResponse(
         session_id=session.id,
         reply="\n".join(reply).strip(),
@@ -193,17 +197,33 @@ def _load_plan(db, plan_id: uuid.UUID) -> Plan:
     return plan
 
 
-@app.get("/api/plans/{plan_id}", dependencies=[Depends(require_access_code)])
-def get_plan(plan_id: uuid.UUID) -> dict:
+def _owned_plan(db, plan_id: uuid.UUID, principal: Principal) -> Plan:
+    plan = db.scalar(select(Plan).where(Plan.id == plan_id, Plan.user_id == principal.user_id))
+    if plan is None:
+        raise HTTPException(status_code=404, detail="plan not found")
+    return plan
+
+
+@app.get("/api/plans")
+def list_plans(user: User = Depends(require_user)) -> list[dict]:
     with SessionLocal() as db:
-        return _plan_json(_load_plan(db, plan_id))
+        plans = db.scalars(select(Plan).where(
+            Plan.user_id == user.id, Plan.status == "confirmed"
+        ).order_by(Plan.created_at.desc(), Plan.id.desc()))
+        return [_plan_json(plan) for plan in plans]
 
 
-@app.post("/api/plans/{plan_id}/confirm", dependencies=[Depends(require_access_code)])
-def confirm_plan(plan_id: uuid.UUID) -> dict:
+@app.get("/api/plans/{plan_id}")
+def get_plan(plan_id: uuid.UUID, principal: Principal = Depends(require_principal)) -> dict:
+    with SessionLocal() as db:
+        return _plan_json(_owned_plan(db, plan_id, principal))
+
+
+@app.post("/api/plans/{plan_id}/confirm")
+def confirm_plan(plan_id: uuid.UUID, principal: Principal = Depends(require_principal)) -> dict:
     """The user pressed "confirm": the plan moves from draft to their saved trips. Idempotent."""
     with SessionLocal.begin() as db:
-        plan = _load_plan(db, plan_id)
+        plan = _owned_plan(db, plan_id, principal)
         plan.status = "confirmed"
         db.flush()
         return _plan_json(plan)
