@@ -32,23 +32,29 @@ export function ChatPanel(props: {
   onSend: (text: string) => void
 }) {
   const t = useT()
-  const bottom = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    // Braces matter: newer browsers return a Promise from scrollIntoView, and React
-    // would treat a returned value as a cleanup function.
-    bottom.current?.scrollIntoView({ behavior: 'smooth' })
+    // Scroll only the chat log; scrollIntoView would also scroll the page past the route banner.
+    const el = log.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [props.messages, props.busy])
 
   return (
     <section className="chat" aria-label="Chat">
-      <div className="chat-log">
+      <div className="chat-log" ref={log}>
         {props.messages.map((m, i) => (
           <div key={i} className={`bubble bubble-${m.role}`}>
             {m.text.split('\n').map(renderInline)}
           </div>
         ))}
-        {props.busy && <div className="bubble bubble-agent bubble-typing">{t.thinking}</div>}
-        <div ref={bottom} />
+        {props.busy && (
+          <div className="bubble bubble-agent bubble-typing" role="status">
+            <span className="visually-hidden">{t.thinking}</span>
+            <span className="typing-dot" aria-hidden />
+            <span className="typing-dot" aria-hidden />
+            <span className="typing-dot" aria-hidden />
+          </div>
+        )}
       </div>
       <ChatInputPill disabled={props.busy} onSend={props.onSend} />
     </section>

@@ -1,23 +1,30 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   AccessCodeError,
   addSavedPlanId,
   BusyError,
   confirmPlan,
+  fetchSchools,
   saveAccessCode,
   savedAccessCode,
   savedPlanIds,
   sendChat,
   type ChatResponse,
+  type School,
 } from './api'
 import { ChatPanel, type Message } from './components/ChatPanel'
 import { Confetti } from './components/Confetti'
-import { MyTrips } from './components/MyTrips'
 import { FlightCard } from './components/FlightCard'
 import { HotelCard, RideCard } from './components/HotelCard'
+import { Landing } from './components/Landing'
+import { MyTrips } from './components/MyTrips'
 import { PlanTimeline } from './components/PlanTimeline'
+import { RouteBanner } from './components/RouteBanner'
 import { TripForm, type TripFormValue } from './components/TripForm'
 import { initialLang, LangContext, saveLang, STRINGS, useT, type Lang } from './i18n'
+import { draftFromTrip, emptyDraft, type TripDraft } from './trip'
+
+type View = 'landing' | 'plan' | 'trips'
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang)
@@ -29,22 +36,56 @@ export default function App() {
   const [accessCode, setAccessCode] = useState(savedAccessCode)
   const [needCode, setNeedCode] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
-  // Home ("My trips") when this browser has confirmed trips, otherwise straight to planning.
-  const [view, setView] = useState<'home' | 'plan'>(() => (savedPlanIds().length ? 'home' : 'plan'))
+  // "My trips" first when this browser has confirmed trips, otherwise the landing page.
+  const [view, setView] = useState<View>(() => (savedPlanIds().length ? 'trips' : 'landing'))
+  const [hasTrips, setHasTrips] = useState(() => savedPlanIds().length > 0)
   const [celebrating, setCelebrating] = useState(false)
   const askForCode = useCallback(() => setNeedCode(true), [])
 
-  // After a confirm: confetti, then home with a fresh conversation for the next plan.
+  // The trip form lives here so the route banner can show it and its chips can reopen a question.
+  const [schools, setSchools] = useState<School[]>([])
+  const [draft, setDraft] = useState<TripDraft>(emptyDraft)
+  const [formStep, setFormStep] = useState(0)
+  const [editing, setEditing] = useState(false) // form reopened after flights were found
+  const [searching, setSearching] = useState(false) // form sent, waiting for flights
+  const [browsingFlights, setBrowsingFlights] = useState(false) // "other flights" from the plan
+
+  useEffect(() => {
+    fetchSchools()
+      .then(setSchools)
+      .catch(() => setSchools([]))
+  }, [])
+
+  // Keep the draft in step with what the agent saved (also covers trips typed in chat).
+  const savedTrip = last?.trip
+  useEffect(() => {
+    if (savedTrip && schools.length) setDraft(draftFromTrip(savedTrip, schools))
+  }, [savedTrip, schools])
+
+  const goTo = (next: View) => {
+    setView(next)
+    window.scrollTo({ top: 0 })
+  }
+
+  const resetPlanning = () => {
+    setMessages([{ role: 'agent', text: t.greeting }])
+    setSessionId(null)
+    setLast(null)
+    setDraft(emptyDraft())
+    setFormStep(0)
+    setEditing(false)
+    setBrowsingFlights(false)
+  }
+
+  // After a confirm: confetti, then "My trips" with a fresh conversation for the next plan.
   const onConfirmed = (planId: string) => {
     addSavedPlanId(planId)
+    setHasTrips(true)
     setCelebrating(true)
     window.setTimeout(() => {
       setCelebrating(false)
-      setMessages([{ role: 'agent', text: t.greeting }])
-      setSessionId(null)
-      setLast(null)
-      setView('home')
-      window.scrollTo({ top: 0 })
+      resetPlanning()
+      goTo('trips')
     }, 1800)
   }
 
@@ -58,6 +99,8 @@ export default function App() {
       setSessionId(res.session_id)
       setLast(res)
       setPending(null)
+      setEditing(false)
+      setBrowsingFlights(false)
       setMessages((m) => [...m, { role: 'agent', text: res.reply || t.noReply }])
     } catch (e) {
       if (e instanceof AccessCodeError) {
@@ -70,10 +113,11 @@ export default function App() {
       }
     } finally {
       setBusy(false)
+      setSearching(false)
     }
   }
 
-  // The form is long; when the stage changes, bring the new cards into view.
+  // When the stage changes, bring the new cards into view.
   const stage = last?.stage
   useEffect(() => {
     if (stage) window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -93,61 +137,116 @@ export default function App() {
     if (pending) send(pending, pending, code)
   }
 
+  const startPlanning = (message?: string) => {
+    goTo('plan')
+    if (message) send(message)
+  }
+
+  const editStep = (step: number) => {
+    setFormStep(step)
+    if (stage && stage !== 'collecting') setEditing(true)
+  }
+
+  const langSwitch = (
+    <span className="lang-switch" role="group" aria-label="Language">
+      {(['ko', 'en'] as const).map((l) => (
+        <button
+          key={l}
+          type="button"
+          className={`chip ${lang === l ? 'chip-on' : ''}`}
+          aria-pressed={lang === l}
+          onClick={() => switchLang(l)}
+        >
+          {l === 'ko' ? '한국어' : 'English'}
+        </button>
+      ))}
+    </span>
+  )
+
+  const tabs: { view: View; label: string }[] = [
+    { view: 'landing', label: t.navHome },
+    { view: 'plan', label: t.navNewPlan },
+    { view: 'trips', label: t.myTrips },
+  ]
+
   return (
     <LangContext.Provider value={lang}>
-    <div className="page" lang={lang}>
-      <header className="nav">
-        <button type="button" className="wordmark" onClick={() => setView('home')}>
-          arrival
-        </button>
-        <span className="muted">{t.tagline}</span>
-        {view === 'plan' && (
-          <button type="button" className="chip nav-trips" onClick={() => setView('home')}>
-            {t.myTrips}
-          </button>
-        )}
-        <span className="lang-switch" role="group" aria-label="Language">
-          {(['ko', 'en'] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              className={`chip ${lang === l ? 'chip-on' : ''}`}
-              aria-pressed={lang === l}
-              onClick={() => switchLang(l)}
-            >
-              {l === 'ko' ? '한국어' : 'English'}
+      <div className={view === 'landing' ? 'page page-landing' : 'page'} lang={lang}>
+        {view !== 'landing' && (
+          <header className="nav">
+            <nav className="nav-tabs" aria-label="Main">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.view}
+                  type="button"
+                  className={view === tab.view ? 'nav-tab nav-tab-on' : 'nav-tab'}
+                  aria-current={view === tab.view ? 'page' : undefined}
+                  onClick={() => goTo(tab.view)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </nav>
+            <button type="button" className="wordmark" onClick={() => goTo('landing')}>
+              arrival
             </button>
-          ))}
-        </span>
-      </header>
-      {needCode && <AccessCodeForm onSubmit={submitCode} />}
-      {view === 'home' ? (
-        <main>
-          <MyTrips accessCode={accessCode} onNeedCode={askForCode} onNewPlan={() => setView('plan')} />
-        </main>
-      ) : (
-        <main className="layout">
-          <ChatPanel messages={messages} busy={busy} onSend={(text) => send(text)} />
-          <Results
-            data={last}
-            busy={busy}
-            accessCode={accessCode}
-            onNeedCode={askForCode}
-            onConfirmed={onConfirmed}
-            onPick={(n) => send(t.pickOption(n))}
-            onTripForm={(v) => send(v.display, v.payload)}
-          />
-        </main>
-      )}
-      {celebrating && (
-        <>
-          <Confetti />
-          <div className="toast" role="status">
-            {t.savedToast}
-          </div>
-        </>
-      )}
-    </div>
+            {langSwitch}
+          </header>
+        )}
+        {needCode && <AccessCodeForm onSubmit={submitCode} />}
+        {view === 'landing' && (
+          <Landing nav={langSwitch} hasTrips={hasTrips} onStart={startPlanning} onMyTrips={() => goTo('trips')} />
+        )}
+        {view === 'trips' && (
+          <main>
+            <MyTrips accessCode={accessCode} onNeedCode={askForCode} onNewPlan={() => goTo('plan')} />
+          </main>
+        )}
+        {view === 'plan' && (
+          <>
+            <RouteBanner stage={stage ?? 'collecting'} draft={draft} formStep={formStep} onEdit={editStep} />
+            <main className="layout">
+              <ChatPanel messages={messages} busy={busy} onSend={(text) => send(text)} />
+              <Results
+                data={last}
+                busy={busy}
+                searching={searching}
+                editing={editing}
+                browsingFlights={browsingFlights}
+                accessCode={accessCode}
+                onNeedCode={askForCode}
+                onConfirmed={onConfirmed}
+                onPick={(n) => send(t.pickOption(n))}
+                onOtherFlights={() => setBrowsingFlights(true)}
+                onBackToPlan={() => setBrowsingFlights(false)}
+                form={
+                  <TripForm
+                    draft={draft}
+                    setDraft={setDraft}
+                    step={formStep}
+                    setStep={setFormStep}
+                    schools={schools}
+                    disabled={busy}
+                    onCancel={editing ? () => setEditing(false) : undefined}
+                    onSubmit={(v: TripFormValue) => {
+                      setSearching(true)
+                      send(v.display, v.payload)
+                    }}
+                  />
+                }
+              />
+            </main>
+          </>
+        )}
+        {celebrating && (
+          <>
+            <Confetti />
+            <div className="toast" role="status">
+              {t.savedToast}
+            </div>
+          </>
+        )}
+      </div>
     </LangContext.Provider>
   )
 }
@@ -155,26 +254,56 @@ export default function App() {
 function Results(props: {
   data: ChatResponse | null
   busy: boolean
+  searching: boolean
+  editing: boolean
+  browsingFlights: boolean
   accessCode: string
+  form: ReactNode
   onNeedCode: () => void
   onConfirmed: (planId: string) => void
   onPick: (n: number) => void
-  onTripForm: (v: TripFormValue) => void
+  onOtherFlights: () => void
+  onBackToPlan: () => void
 }) {
   const t = useT()
   const d = props.data
-  if (!d || d.stage === 'collecting') {
+  if (props.searching) {
     return (
-      <section className="results" aria-label="Trip details">
-        <TripForm disabled={props.busy} onSubmit={props.onTripForm} />
+      <section className="results" aria-label="Results" aria-busy>
+        <h2 className="question">
+          {t.searchingTitle.split('\n').map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </h2>
+        <div className="skeleton skeleton-big" />
+        <div className="skeleton-row">
+          <div className="skeleton" />
+          <div className="skeleton" />
+        </div>
       </section>
     )
   }
-  if (d.stage === 'done' && d.plan) {
+  if (!d || d.stage === 'collecting' || props.editing) {
+    return (
+      <section className="results" aria-label="Trip details">
+        {props.form}
+      </section>
+    )
+  }
+  if (d.stage === 'done' && d.plan && !props.browsingFlights) {
     return (
       <section className="results" aria-label="Results">
         <h2 className="section-title">{t.planTitle}</h2>
         <PlanTimeline plan={d.plan} />
+        <div className="plan-actions">
+          {d.flight_options.length > 0 && (
+            <button type="button" className="text-button" disabled={props.busy} onClick={props.onOtherFlights}>
+              {t.otherFlights}
+            </button>
+          )}
+        </div>
         <ConfirmPlanButton
           planId={d.plan_id}
           accessCode={props.accessCode}
@@ -184,7 +313,7 @@ function Results(props: {
       </section>
     )
   }
-  if (d.stage === 'choosing_hotel') {
+  if (d.stage === 'choosing_hotel' && !props.browsingFlights) {
     return (
       <section className="results" aria-label="Results">
         <h2 className="section-title">{t.hotelsTitle}</h2>
@@ -199,7 +328,14 @@ function Results(props: {
   }
   return (
     <section className="results" aria-label="Results">
-      <h2 className="section-title">{t.flightsTitle}</h2>
+      <div className="results-head">
+        <h2 className="section-title">{t.flightsTitle}</h2>
+        {props.browsingFlights && (
+          <button type="button" className="text-button" onClick={props.onBackToPlan}>
+            {t.backToPlan}
+          </button>
+        )}
+      </div>
       <div className="cards">
         {d.flight_options.map((o, i) => (
           <FlightCard

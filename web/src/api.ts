@@ -70,6 +70,18 @@ export type ChatResponse = {
   ride: Ride | null
   plan: Plan | null
   plan_id: string | null
+  trip: TripState | null
+}
+
+// What the agent saved with set_trip_details (backend TripParams + preferences).
+export type TripState = {
+  school: string
+  move_in_at: string // campus local time
+  date_from: string
+  date_to: string
+  large_suitcases: number
+  preferred_airlines?: string[]
+  direct_premium_usd?: number
 }
 
 export type School = {
