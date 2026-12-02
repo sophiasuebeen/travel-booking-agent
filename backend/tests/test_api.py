@@ -100,3 +100,14 @@ def test_health_is_degraded_without_redis(client):
     assert res.status_code == 200
     assert res.json()["database"] == "ok"
     assert res.json()["status"] == "degraded"
+
+
+def test_access_code_is_required_when_set(client, monkeypatch):
+    monkeypatch.setenv("APP_ACCESS_CODE", "s3cret")
+    app = client.app
+    app.state.runner = fake_runner(app.state.sessions, "Hi!", {})
+    assert client.post("/api/chat", json={"message": "hi"}).status_code == 401
+    assert client.post("/api/chat", json={"message": "hi"}, headers={"X-Access-Code": "nope"}).status_code == 401
+    assert client.post("/api/chat", json={"message": "hi"}, headers={"X-Access-Code": "s3cret"}).status_code == 200
+    assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 401
+    assert client.get("/health").status_code == 200  # monitoring stays open

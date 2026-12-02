@@ -329,6 +329,10 @@ button.card:focus-visible {
   text-decoration: none;
 }
 
+.access-code {
+  margin-bottom: 16px;
+}
+
 /* --- mobile --- */
 
 @media (max-width: 860px) {

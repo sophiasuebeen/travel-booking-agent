@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { sendChat, type ChatResponse } from './api'
+import { AccessCodeError, saveAccessCode, savedAccessCode, sendChat, type ChatResponse } from './api'
 import { ChatPanel, type Message } from './components/ChatPanel'
 import { FlightCard } from './components/FlightCard'
 import { HotelCard, RideCard } from './components/HotelCard'
@@ -17,20 +17,36 @@ export default function App() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [last, setLast] = useState<ChatResponse | null>(null)
   const [busy, setBusy] = useState(false)
+  const [accessCode, setAccessCode] = useState(savedAccessCode)
+  const [needCode, setNeedCode] = useState(false)
+  const [pending, setPending] = useState<string | null>(null)
 
-  const send = async (text: string) => {
-    setMessages((m) => [...m, { role: 'user', text }])
+  const send = async (text: string, code = accessCode) => {
+    if (!pending) setMessages((m) => [...m, { role: 'user', text }])
     setBusy(true)
     try {
-      const res = await sendChat(text, sessionId)
+      const res = await sendChat(text, sessionId, code)
       setSessionId(res.session_id)
       setLast(res)
+      setPending(null)
       setMessages((m) => [...m, { role: 'agent', text: res.reply || '(응답 없음)' }])
-    } catch {
-      setMessages((m) => [...m, { role: 'agent', text: '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }])
+    } catch (e) {
+      if (e instanceof AccessCodeError) {
+        setPending(text)
+        setNeedCode(true)
+      } else {
+        setMessages((m) => [...m, { role: 'agent', text: '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }])
+      }
     } finally {
       setBusy(false)
     }
+  }
+
+  const submitCode = (code: string) => {
+    saveAccessCode(code)
+    setAccessCode(code)
+    setNeedCode(false)
+    if (pending) send(pending, code)
   }
 
   return (
@@ -39,6 +55,7 @@ export default function App() {
         <span className="wordmark">arrival</span>
         <span className="muted">유학생 입국 일정 플래너 · ICN → NYC</span>
       </header>
+      {needCode && <AccessCodeForm onSubmit={submitCode} />}
       <main className="layout">
         <ChatPanel messages={messages} busy={busy} onSend={send} />
         <Results data={last} busy={busy} onPick={(n) => send(`${n}번으로 할게요`)} />
@@ -92,5 +109,26 @@ function Results(props: { data: ChatResponse | null; busy: boolean; onPick: (n: 
         ))}
       </div>
     </section>
+  )
+}
+
+function AccessCodeForm(props: { onSubmit: (code: string) => void }) {
+  const [code, setCode] = useState('')
+  return (
+    <form
+      className="card card-beige access-code"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (code.trim()) props.onSubmit(code.trim())
+      }}
+    >
+      <label htmlFor="access-code" className="airline">
+        접속 코드를 입력해 주세요
+      </label>
+      <div className="input-pill">
+        <input id="access-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+        <button type="submit">확인</button>
+      </div>
+    </form>
   )
 }

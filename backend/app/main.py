@@ -3,13 +3,14 @@
 ADK sessions live in Postgres (DatabaseSessionService), so a restart doesn't
 lose conversations. Set SESSION_STORE=memory to keep them in memory instead.
 """
+import hmac
 import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -54,6 +55,18 @@ app.add_middleware(
 )
 
 
+def require_access_code(x_access_code: str | None = Header(default=None)) -> None:
+    """A shared code keeps strangers from spending our SerpApi quota and Gemini budget.
+
+    Off when APP_ACCESS_CODE is unset (local dev). /health stays open for monitoring.
+    """
+    expected = os.environ.get("APP_ACCESS_CODE")
+    if not expected:
+        return
+    if not x_access_code or not hmac.compare_digest(x_access_code, expected):
+        raise HTTPException(status_code=401, detail="access code required")
+
+
 class ChatRequest(BaseModel):
     message: str
     session_id: str | None = None
@@ -70,7 +83,7 @@ class ChatResponse(BaseModel):
     plan_id: str | None = None
 
 
-@app.post("/api/chat", response_model=ChatResponse)
+@app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_access_code)])
 async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     sessions: BaseSessionService = request.app.state.sessions
     runner: Runner = request.app.state.runner
@@ -105,7 +118,7 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     )
 
 
-@app.get("/api/plans/{plan_id}")
+@app.get("/api/plans/{plan_id}", dependencies=[Depends(require_access_code)])
 def get_plan(plan_id: uuid.UUID) -> dict:
     with SessionLocal() as db:
         plan = db.get(Plan, plan_id)

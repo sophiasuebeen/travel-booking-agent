@@ -62,12 +62,33 @@ export type ChatResponse = {
   plan_id: string | null
 }
 
-export async function sendChat(message: string, sessionId: string | null): Promise<ChatResponse> {
+export class AccessCodeError extends Error {}
+
+const CODE_KEY = 'arrival-access-code'
+
+export function savedAccessCode(): string {
+  try {
+    return localStorage.getItem(CODE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveAccessCode(code: string) {
+  try {
+    localStorage.setItem(CODE_KEY, code)
+  } catch {
+    // private mode etc.: the code just won't be remembered
+  }
+}
+
+export async function sendChat(message: string, sessionId: string | null, accessCode: string): Promise<ChatResponse> {
   const res = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
     body: JSON.stringify({ message, session_id: sessionId }),
   })
+  if (res.status === 401) throw new AccessCodeError('access code required')
   if (!res.ok) throw new Error(`chat failed: ${res.status}`)
   return res.json()
 }
