@@ -1,9 +1,140 @@
-"""FastAPI entrypoint. /api/chat → Orchestrator."""
-from fastapi import FastAPI
+"""FastAPI app: chat with the agent, read saved plans, health check.
 
-app = FastAPI(title="travel-booking-agent")
+ADK sessions live in Postgres (DatabaseSessionService), so a restart doesn't
+lose conversations. Set SESSION_STORE=memory to keep them in memory instead.
+"""
+import logging
+import os
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from google.adk.runners import Runner
+from google.adk.sessions import BaseSessionService, DatabaseSessionService, InMemorySessionService
+from google.genai import types
+from pydantic import BaseModel
+from sqlalchemy import text
+
+from app.agent import state as S
+from app.agent.agent import root_agent
+from app.db import SessionLocal, database_url
+from app.db_models import Plan
+from app.providers import cache
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("arrival")
+
+APP_NAME = "arrival"
+USER_ID = "web"  # v1 has no accounts
+
+
+def make_session_service() -> BaseSessionService:
+    if os.environ.get("SESSION_STORE") == "memory":
+        return InMemorySessionService()
+    return DatabaseSessionService(db_url=database_url())
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.sessions = make_session_service()
+    app.state.runner = Runner(agent=root_agent, app_name=APP_NAME, session_service=app.state.sessions)
+    yield
+
+
+app = FastAPI(title="arrival", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ChatRequest(BaseModel):
+    message: str
+    session_id: str | None = None
+
+
+class ChatResponse(BaseModel):
+    session_id: str
+    reply: str
+    stage: str
+    flight_options: list[dict] = []
+    hotel_options: list[dict] = []
+    ride: dict | None = None
+    plan: dict | None = None
+    plan_id: str | None = None
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat(body: ChatRequest, request: Request) -> ChatResponse:
+    sessions: BaseSessionService = request.app.state.sessions
+    runner: Runner = request.app.state.runner
+
+    session = None
+    if body.session_id:
+        session = await sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=body.session_id)
+    if session is None:
+        session = await sessions.create_session(app_name=APP_NAME, user_id=USER_ID)
+
+    message = types.Content(role="user", parts=[types.Part(text=body.message)])
+    reply = []
+    async for event in runner.run_async(user_id=USER_ID, session_id=session.id, new_message=message):
+        for call in event.get_function_calls():
+            log.info("session=%s tool=%s args=%s", session.id, call.name, dict(call.args or {}))
+        if event.is_final_response() and event.content and event.content.parts:
+            reply.append("".join(p.text or "" for p in event.content.parts))
+
+    # Re-read the session to get the state the tools wrote this turn.
+    state = (await sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=session.id)).state
+    return ChatResponse(
+        session_id=session.id,
+        reply="\n".join(reply).strip(),
+        stage=state.get(S.STAGE, "collecting"),
+        flight_options=state.get(S.FLIGHT_OPTIONS) or [],
+        hotel_options=state.get(S.HOTEL_OPTIONS) or [],
+        ride=state.get(S.RIDE),
+        plan=state.get(S.PLAN),
+        plan_id=state.get(S.PLAN_ID),
+    )
+
+
+@app.get("/api/plans/{plan_id}")
+def get_plan(plan_id: uuid.UUID) -> dict:
+    with SessionLocal() as db:
+        plan = db.get(Plan, plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail="plan not found")
+        return {
+            "id": str(plan.id),
+            "status": plan.status,
+            "total_usd": float(plan.total_usd),
+            "flight": plan.flight,
+            "hotel": plan.hotel,
+            "ride": plan.ride,
+            "move_in_at": plan.trip.move_in_at.isoformat(),
+            "created_at": plan.created_at.isoformat(),
+        }
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> JSONResponse:
+    """DB is required; Redis is optional (searches still work without the cache)."""
+    checks = {}
+    try:
+        with SessionLocal() as db:
+            db.execute(text("select 1"))
+        checks["database"] = "ok"
+    except Exception as e:  # noqa: BLE001
+        checks["database"] = f"error: {e.__class__.__name__}"
+    try:
+        cache.client().ping()
+        checks["redis"] = "ok"
+    except Exception as e:  # noqa: BLE001
+        checks["redis"] = f"error: {e.__class__.__name__}"
+
+    healthy = checks["database"] == "ok"
+    status = "ok" if healthy and checks["redis"] == "ok" else ("degraded" if healthy else "down")
+    return JSONResponse({"status": status, **checks}, status_code=200 if healthy else 503)

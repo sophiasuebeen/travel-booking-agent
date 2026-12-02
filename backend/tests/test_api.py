@@ -1,0 +1,102 @@
+"""API tests. The chat test replaces the LLM with a fake runner so it is fast and free."""
+import uuid
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+from google.adk.events import Event, EventActions
+from google.genai import types
+
+from app.agent import state as S
+from app.db import SessionLocal
+from app.db_models import Plan, Trip
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setenv("SESSION_STORE", "memory")
+    from app.main import app
+
+    with TestClient(app) as c:
+        yield c
+
+
+class FakeEvent:
+    def __init__(self, text):
+        self.content = types.Content(role="model", parts=[types.Part(text=text)])
+
+    def get_function_calls(self):
+        return []
+
+    def is_final_response(self):
+        return True
+
+
+def fake_runner(sessions, reply, state_delta):
+    async def run_async(*, user_id, session_id, new_message):
+        # Tools change state through events; record one the same way ADK does.
+        session = await sessions.get_session(app_name="arrival", user_id=user_id, session_id=session_id)
+        await sessions.append_event(
+            session, Event(author="arrival", invocation_id="test", actions=EventActions(state_delta=state_delta))
+        )
+        yield FakeEvent(reply)
+
+    return SimpleNamespace(run_async=run_async)
+
+
+def test_chat_creates_a_session_and_returns_state(client):
+    app = client.app
+    app.state.runner = fake_runner(
+        app.state.sessions, "Here are 3 flights.", {S.STAGE: "choosing_flight", S.FLIGHT_OPTIONS: [{"x": 1}]}
+    )
+    first = client.post("/api/chat", json={"message": "hi"}).json()
+    assert first["reply"] == "Here are 3 flights."
+    assert first["stage"] == "choosing_flight"
+    assert first["flight_options"] == [{"x": 1}]
+
+    second = client.post("/api/chat", json={"message": "again", "session_id": first["session_id"]}).json()
+    assert second["session_id"] == first["session_id"]
+
+
+def test_unknown_session_id_starts_a_new_session(client):
+    app = client.app
+    app.state.runner = fake_runner(app.state.sessions, "Hi!", {})
+    res = client.post("/api/chat", json={"message": "hi", "session_id": "does-not-exist"}).json()
+    assert res["session_id"] != "does-not-exist"
+    assert res["stage"] == "collecting"
+
+
+def test_get_plan(client):
+    with SessionLocal.begin() as db:
+        trip = Trip(
+            session_id="api-test",
+            school="NYU",
+            school_address="70 Washington Square S",
+            move_in_at=datetime(2027, 1, 18, 15, 0, tzinfo=timezone.utc),
+            date_from=date(2027, 1, 15),
+            date_to=date(2027, 1, 16),
+        )
+        db.add(trip)
+        db.flush()
+        plan = Plan(trip_id=trip.id, flight={"price_usd": 632}, hotel=None, ride={}, total_usd=Decimal("722.50"))
+        db.add(plan)
+        db.flush()
+        plan_id = plan.id
+
+    res = client.get(f"/api/plans/{plan_id}")
+    assert res.status_code == 200
+    assert res.json()["total_usd"] == 722.5
+
+
+def test_missing_plan_is_404(client):
+    assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 404
+
+
+def test_health_is_degraded_without_redis(client):
+    # conftest points REDIS_URL at a closed port; the DB (SQLite) is up.
+    res = client.get("/health")
+    assert res.status_code == 200
+    assert res.json()["database"] == "ok"
+    assert res.json()["status"] == "degraded"

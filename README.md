@@ -17,5 +17,12 @@ cp .env.example .env
 pip install -e ".[dev]"
 alembic upgrade head          # create tables
 pytest
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload  # API on :8000
+```
+
+Talk to the agent without the web UI:
+
+```bash
+python scripts/chat.py            # terminal chat, shows tool calls
+adk web app                       # ADK dev UI (pick "agent")
 ```
