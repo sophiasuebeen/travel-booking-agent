@@ -22,6 +22,7 @@ class FlightOption(BaseModel):
     arrives_at: datetime  # destination airport local time
     stops: int = Field(ge=0)
     layovers: list[str] = []  # e.g. ["SFO 5h04m", "IAD 5h01m"]
+    longest_layover_min: int = 0
     price_usd: float = Field(ge=0)
     booking_url: str | None = None
 

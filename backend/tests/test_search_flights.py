@@ -25,7 +25,7 @@ def trip(**overrides) -> TripParams:
     return TripParams(**{**values, **overrides})
 
 
-def flight(arrives_at: datetime, price: float, stops: int = 0, dest: str = "JFK", number="KE 1"):
+def flight(arrives_at: datetime, price: float, stops: int = 0, dest: str = "JFK", number="KE 1", layover_min=0):
     return FlightOption(
         airline="Korean Air",
         flight_number=number,
@@ -34,6 +34,7 @@ def flight(arrives_at: datetime, price: float, stops: int = 0, dest: str = "JFK"
         departs_at=(arrives_at - timedelta(hours=14)).astimezone(SEOUL),
         arrives_at=arrives_at,
         stops=stops,
+        longest_layover_min=layover_min,
         price_usd=price,
     )
 
@@ -142,6 +143,15 @@ def test_hard_constraints():
     ok = flight(datetime(2027, 1, 16, 15, 0, tzinfo=NY), price=900, number="OK")
     top = rank_flights([late_night, connecting, ok], trip(), direct_only=True, latest_arrival_hour=22)
     assert [r.flight.flight_number for r in top] == ["OK"]
+
+
+def test_long_layovers_are_dropped_by_default_but_the_user_can_allow_them():
+    arrival = datetime(2027, 1, 16, 18, 0, tzinfo=NY)
+    short = flight(arrival, price=900, stops=1, number="SHORT", layover_min=6 * 60)
+    long = flight(arrival, price=700, stops=1, number="LONG", layover_min=6 * 60 + 1)
+    assert [r.flight.flight_number for r in rank_flights([short, long], trip())] == ["SHORT"]
+    relaxed = rank_flights([short, long], trip(), max_layover_hours=None)
+    assert [r.flight.flight_number for r in relaxed] == ["LONG", "SHORT"]
 
 
 def test_departure_outside_date_range_is_dropped():

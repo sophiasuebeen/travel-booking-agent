@@ -23,6 +23,8 @@ DEFAULT_NIGHTLY_HOTEL_USD = 200.0
 # Arriving before this hour means you need a bed for the previous night.
 EARLY_MORNING_HOUR = 5
 MAX_CANDIDATES = 3
+# Default cap on a single layover. The agent can ask the user and change it.
+DEFAULT_MAX_LAYOVER_HOURS = 6.0
 
 Fetcher = Callable[[str, list[str], date], dict | None]
 
@@ -59,6 +61,7 @@ def parse_flights(raw: dict) -> list[FlightOption]:
                 arrives_at=_local(last["arrival_airport"]),
                 stops=len(legs) - 1,
                 layovers=[_layover(l) for l in item.get("layovers", [])],
+                longest_layover_min=max((l.get("duration", 0) for l in item.get("layovers", [])), default=0),
                 price_usd=item["price"],
                 booking_url=link,
             )
@@ -83,6 +86,7 @@ def rank_flights(
     direct_premium_usd: float = 0.0,
     direct_only: bool = False,
     latest_arrival_hour: int | None = None,
+    max_layover_hours: float | None = DEFAULT_MAX_LAYOVER_HOURS,
 ) -> list[RankedFlight]:
     """Filter flights that make move-in, then rank by total cost (flight + hotel + ride)."""
     ranked: list[RankedFlight] = []
@@ -90,6 +94,8 @@ def rank_flights(
         if f.destination not in trip.destinations:
             continue
         if direct_only and not f.is_direct:
+            continue
+        if max_layover_hours is not None and f.longest_layover_min > max_layover_hours * 60:
             continue
         if not trip.date_from <= f.departs_at.date() <= trip.date_to:
             continue  # the date range is about departure, in the origin's local time
