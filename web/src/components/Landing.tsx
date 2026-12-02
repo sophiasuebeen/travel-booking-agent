@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
+import street from '../assets/photos/ny-street.jpg'
+import traveler from '../assets/photos/traveler.jpg'
+import washingtonSquare from '../assets/photos/washington-square.jpg'
 import { RoutePin } from './RoutePin'
 
 // Text with \n line breaks.
@@ -14,7 +17,7 @@ const Lines = (props: { text: string }) => (
 )
 
 // Landing (Desktop B): photo hero with the route line, editorial row, feature cards, chat CTA.
-// Photo slots use the placeholder colors until we have licensed photos (PLAN.md 5).
+// Photos: Unsplash (see assets/photos/CREDITS.md). Text on photos sits on a dark overlay.
 export function Landing(props: {
   nav: ReactNode // language switch etc., rendered on the hero
   hasTrips: boolean
@@ -27,6 +30,9 @@ export function Landing(props: {
   return (
     <div className="landing">
       <header className="hero">
+        <img src={street} alt="" className="photo" />
+        <div className="photo-dim photo-dim-left" />
+        <div className="photo-dim photo-dim-nav" />
         <svg viewBox="0 0 1400 720" preserveAspectRatio="xMidYMid slice" aria-hidden className="hero-art">
           <path
             d="M-40 480 C 140 430, 260 570, 430 545 C 590 520, 640 380, 720 300 C 790 230, 930 170, 930 265 C 930 360, 790 365, 805 285 C 820 205, 980 330, 1120 285 C 1240 245, 1320 185, 1460 140"
@@ -100,6 +106,7 @@ export function Landing(props: {
         </div>
 
         <div className="feature feature-photo-light">
+          <img src={traveler} alt="" className="photo" />
           <svg viewBox="0 0 240 270" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
             <path d="M150 -10 C 250 60, 200 140, 130 150 C 60 160, 40 220, 90 290" className="route-card" />
             <RoutePin x={36} y={70} icon="bed" lit size={20} />
@@ -128,6 +135,8 @@ export function Landing(props: {
         </div>
 
         <div className="feature feature-photo">
+          <img src={washingtonSquare} alt="" className="photo" />
+          <div className="photo-dim photo-dim-top" />
           <p className="feature-title">
             <Lines text={t.cardFirstDay} />
           </p>

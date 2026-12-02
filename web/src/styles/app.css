@@ -840,6 +840,39 @@ button.card:focus-visible {
   stroke-linejoin: round;
 }
 
+/* --- photos (Unsplash, see assets/photos/CREDITS.md) --- */
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.route-banner .photo {
+  object-position: center 62%;
+}
+
+/* Dark overlay so white text on photos keeps 4.5:1 contrast. */
+.photo-dim {
+  position: absolute;
+  inset: 0;
+  opacity: 0.72;
+}
+
+.photo-dim-left {
+  background: linear-gradient(90deg, var(--color-card-dark) 10%, transparent 85%);
+}
+
+.photo-dim-nav {
+  background: linear-gradient(180deg, var(--color-card-dark), transparent 22%);
+}
+
+.photo-dim-top {
+  background: linear-gradient(180deg, var(--color-card-dark), transparent 55%);
+}
+
 /* --- results extras --- */
 
 .results-head {
