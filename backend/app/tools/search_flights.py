@@ -35,6 +35,11 @@ def _local(airport: dict) -> datetime:
     return datetime.strptime(airport["time"], "%Y-%m-%d %H:%M").replace(tzinfo=ZoneInfo(tz))
 
 
+def _layover(layover: dict) -> str:
+    hours, minutes = divmod(layover.get("duration", 0), 60)
+    return f"{layover['id']} {hours}h{minutes:02d}m"
+
+
 def parse_flights(raw: dict) -> list[FlightOption]:
     """Turn one SerpApi Google Flights response into FlightOptions, without duplicates."""
     link = raw.get("search_metadata", {}).get("google_flights_url")
@@ -53,6 +58,7 @@ def parse_flights(raw: dict) -> list[FlightOption]:
                 departs_at=_local(first["departure_airport"]),
                 arrives_at=_local(last["arrival_airport"]),
                 stops=len(legs) - 1,
+                layovers=[_layover(l) for l in item.get("layovers", [])],
                 price_usd=item["price"],
                 booking_url=link,
             )

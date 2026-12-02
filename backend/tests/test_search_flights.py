@@ -66,6 +66,15 @@ def test_parse_counts_stops_and_joins_flight_numbers():
     flights = parse_flights(load("google_flights_ICN_JFK-EWR_2027-01-16.json"))
     connecting = next(f for f in flights if f.flight_number == "AA 280 / AA 1819")
     assert connecting.stops == 1
+    assert len(connecting.layovers) == 1 and connecting.layovers[0].startswith("DFW ")
+
+
+def test_summary_shows_layovers_so_similar_itineraries_look_different():
+    flights = parse_flights(load("google_flights_ICN_JFK-EWR_2027-01-15.json"))
+    twins = [f for f in flights if f.price_usd == 632]
+    assert len(twins) == 2
+    assert twins[0].layovers == ["SFO 5h04m", "IAD 5h01m"]
+    assert twins[1].layovers == ["SFO 2h05m", "IAD 8h01m"]
 
 
 def test_parse_rejects_unknown_airport_time_zone():

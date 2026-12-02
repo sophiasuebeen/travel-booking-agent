@@ -21,6 +21,7 @@ class FlightOption(BaseModel):
     departs_at: datetime  # origin airport local time
     arrives_at: datetime  # destination airport local time
     stops: int = Field(ge=0)
+    layovers: list[str] = []  # e.g. ["SFO 5h04m", "IAD 5h01m"]
     price_usd: float = Field(ge=0)
     booking_url: str | None = None
 
@@ -47,6 +48,8 @@ class RankedFlight(BaseModel):
         """One line for the model."""
         f = self.flight
         stops = "direct" if f.is_direct else f"{f.stops} stop(s)"
+        if f.layovers:
+            stops += f" via {', '.join(f.layovers)}"
         return (
             f"{f.airline} {f.flight_number}: {f.origin} {f.departs_at:%m/%d %H:%M} -> "
             f"{f.destination} {f.arrives_at:%m/%d %H:%M}, {stops}, ticket ${f.price_usd:.0f}, "
