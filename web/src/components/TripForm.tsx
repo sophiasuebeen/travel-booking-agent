@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
-import { DayPicker, type DateRange } from 'react-day-picker'
+import { useState, type Dispatch, type SetStateAction } from 'react'
+import { DayPicker } from 'react-day-picker'
 import { enUS, ko } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
-import { fetchDepartureRange, fetchSchools, type School } from '../api'
+import { fetchDepartureRange, type School } from '../api'
 import { AIRLINE_CHOICES, useLang, useT } from '../i18n'
+import {
+  daysBetween,
+  FORM_STEPS,
+  fromIso,
+  shortDay,
+  stepsDone,
+  toIso,
+  XL_MIN_LARGE_SUITCASES,
+  type TripDraft,
+} from '../trip'
 
 const NONSTOP_BUDGETS = [0, 100, 200, 300]
 const MOVE_IN_TIMES = Array.from({ length: 13 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`)
-
-// Dates as local calendar days; never via toISOString (that would shift by time zone).
-const toIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const fromIso = (s: string) => {
-  const [y, m, d] = s.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-const short = (d: Date, weekdays: string) => `${d.getMonth() + 1}/${d.getDate()}(${weekdays[d.getDay()]})`
-const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1
 
 export type TripFormValue = { display: string; payload: string }
 
@@ -26,49 +26,78 @@ const matches = (s: School, q: string) => {
   return [s.key, s.name, ...s.aliases].some((x) => x.toLowerCase().includes(query))
 }
 
-export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue) => void }) {
+// Badge text when there's no logo: short keys as they are (NYU, GATECH), a common short
+// name where initials would clash (Northeastern vs Northwestern), otherwise the name's
+// initials (Northwestern University -> NU, The Ohio State University -> OSU).
+const BADGE_NAMES: Record<string, string> = { NORTHEASTERN: 'NEU', RUTGERS: 'RU' }
+const badgeText = (s: School) =>
+  BADGE_NAMES[s.key] ??
+  (s.key.length <= 6
+    ? s.key
+    : s.name
+        .split(/[\s-]+/)
+        .filter((w) => /^[A-Z]/.test(w) && w !== 'The')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 4))
+
+function SchoolLogo({ school }: { school: School }) {
+  const [failed, setFailed] = useState(false)
+  if (!school.logo_url || failed) {
+    const text = badgeText(school)
+    return <span className={text.length > 4 ? 'badge badge-long' : 'badge'}>{text}</span>
+  }
+  return (
+    <img
+      src={school.logo_url}
+      alt=""
+      className="school-logo"
+      width={44}
+      height={44}
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
+// One question at a time: school -> move-in -> departure range -> luggage and preferences.
+export function TripForm(props: {
+  draft: TripDraft
+  setDraft: Dispatch<SetStateAction<TripDraft>>
+  step: number
+  setStep: (step: number) => void
+  schools: School[]
+  disabled: boolean
+  onSubmit: (v: TripFormValue) => void
+  onCancel?: () => void // shown when editing a trip that was already searched
+}) {
   const t = useT()
   const lang = useLang()
   const locale = lang === 'ko' ? ko : enUS
-  const day = (d: Date) => short(d, t.weekdays)
-  const [schools, setSchools] = useState<School[]>([])
-  const [school, setSchool] = useState<School | null>(null)
+  const day = (d: Date) => shortDay(d, t.weekdays)
+  const { draft, setDraft, step, setStep } = props
+  const { school, moveIn, moveInTime, range, maxDays, bags, airlines, budget } = draft
+  const set = (patch: Partial<TripDraft>) => setDraft((d) => ({ ...d, ...patch }))
   const [schoolQuery, setSchoolQuery] = useState('')
-  const [moveIn, setMoveIn] = useState<Date | undefined>()
-  const [moveInTime, setMoveInTime] = useState('10:00')
-  const [range, setRange] = useState<DateRange | undefined>()
-  const [maxDays, setMaxDays] = useState(7)
-  const [bags, setBags] = useState(2)
-  const [airlines, setAirlines] = useState<string[]>([])
-  const [budget, setBudget] = useState(0)
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  useEffect(() => {
-    fetchSchools()
-      .then((list) => {
-        setSchools(list)
-        if (list.length === 1) setSchool(list[0])
-      })
-      .catch(() => setSchools([]))
-  }, [])
-
-  const pickMoveIn = async (day: Date | undefined) => {
-    setMoveIn(day)
-    setRange(undefined)
-    if (!day) return
+  const pickMoveIn = async (picked: Date | undefined) => {
+    set({ moveIn: picked, range: undefined })
+    if (!picked) return
     try {
-      const r = await fetchDepartureRange(toIso(day)) // same rule the agent uses
-      setRange({ from: fromIso(r.date_from), to: fromIso(r.date_to) })
-      setMaxDays(r.max_days)
+      const r = await fetchDepartureRange(toIso(picked)) // same rule the agent uses
+      set({ range: { from: fromIso(r.date_from), to: fromIso(r.date_to) }, maxDays: r.max_days })
     } catch {
-      setRange({ from: day, to: day })
+      set({ range: { from: picked, to: picked } })
     }
   }
 
   const toggleAirline = (a: string) =>
-    setAirlines((list) => (list.includes(a) ? list.filter((x) => x !== a) : [...list, a]))
+    set({ airlines: airlines.includes(a) ? airlines.filter((x) => x !== a) : [...airlines, a] })
+
+  const advance = () => setStep(step + 1)
 
   const ready = school && moveIn && range?.from && range?.to
   const submit = () => {
@@ -89,139 +118,202 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
     props.onSubmit({ display, payload })
   }
 
+  const q = t.questions[step]
+  const sub = step === 2 ? t.departureHint(maxDays) : q.sub
+
+  let next: { label: string; disabled: boolean; onClick: () => void } | null = null
+  if (step === 1)
+    next = {
+      label: moveIn ? t.nextWith(`${day(moveIn)} ${moveInTime}`) : t.pickDateFirst,
+      disabled: !moveIn || !range?.from,
+      onClick: advance,
+    }
+  if (step === 2)
+    next = {
+      label: range?.from && range.to ? t.nextWith(`${day(range.from)} ~ ${day(range.to)}`) : t.pickDateFirst,
+      disabled: !range?.from || !range.to,
+      onClick: advance,
+    }
+  if (step === 3) next = { label: t.findFlights, disabled: !ready || props.disabled, onClick: submit }
+
   return (
-    <div className="trip-form">
-      <h1 className="headline">{t.formHeadline}</h1>
-
-      <fieldset className="card">
-        <legend className="step">{t.stepSchool}</legend>
-        {schools.length === 0 && <p className="muted">{t.loadingSchools}</p>}
-        <label className="visually-hidden" htmlFor="school-search">
-          {t.schoolSearch}
-        </label>
-        <input
-          id="school-search"
-          className="search"
-          placeholder={t.schoolSearchPlaceholder}
-          value={schoolQuery}
-          onChange={(e) => setSchoolQuery(e.target.value)}
-        />
-        <div className="school-list">
-          {schools.filter((s) => matches(s, schoolQuery)).map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              className={`school ${school?.key === s.key ? 'school-on' : ''}`}
-              onClick={() => setSchool(s)}
-              aria-pressed={school?.key === s.key}
-            >
-              {s.logo_url ? <img src={s.logo_url} alt="" className="school-logo" /> : <span className="badge">{s.key}</span>}
-              <span>
-                <span className="airline">{s.name}</span>
-                <span className="muted block">{s.address}</span>
-              </span>
-            </button>
+    <section className="trip-form card" aria-labelledby="form-question">
+      <div className="form-progress">
+        <span className="form-step-num">{t.stepOf(step + 1, FORM_STEPS)}</span>
+        <span className="form-dots" aria-hidden>
+          {Array.from({ length: FORM_STEPS }, (_, i) => (
+            <span key={i} className={i < step ? 'dot dot-done' : i === step ? 'dot dot-now' : 'dot'} />
           ))}
-        </div>
-        <p className="muted">{t.schoolsSupported(schools.length)}</p>
-      </fieldset>
+        </span>
+        {props.onCancel && (
+          <button type="button" className="text-button form-cancel" onClick={props.onCancel}>
+            {t.backToResults}
+          </button>
+        )}
+      </div>
 
-      <fieldset className="card">
-        <legend className="step">{t.stepMoveIn}</legend>
-        <DayPicker
-          mode="single"
-          locale={locale}
-          selected={moveIn}
-          onSelect={pickMoveIn}
-          disabled={{ before: today }}
-          defaultMonth={moveIn ?? today}
-        />
-        <label className="row">
-          <span>{t.moveInTime}</span>
-          <select value={moveInTime} onChange={(e) => setMoveInTime(e.target.value)}>
-            {MOVE_IN_TIMES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-      </fieldset>
+      {/* key: replay the slide-in when the question changes */}
+      <div key={step} className="form-step">
+        <h1 id="form-question" className="question">
+          {q.title}
+        </h1>
+        {sub && <p className="muted question-sub">{sub}</p>}
 
-      {moveIn && range?.from && (
-        <fieldset className="card">
-          <legend className="step">{t.stepDeparture}</legend>
-          <p className="muted">{t.departureHint(maxDays)}</p>
-          <DayPicker
-            key={toIso(moveIn)} // remount so the calendar opens on the new default range
-            mode="range"
-            locale={locale}
-            numberOfMonths={range.from.getMonth() === moveIn.getMonth() ? 1 : 2}
-            selected={range}
-            onSelect={setRange}
-            max={maxDays - 1}
-            disabled={[{ before: today }, { after: moveIn }]}
-            defaultMonth={range.from}
-            resetOnSelect
-          />
-          {range.to && (
-            <p className="airline">
-              {day(range.from)} ~ {day(range.to)} · {t.days(daysBetween(range.from, range.to))}
-            </p>
-          )}
-        </fieldset>
-      )}
+        {step === 0 && (
+          <div className="form-body">
+            {props.schools.length === 0 && <p className="muted">{t.loadingSchools}</p>}
+            <label className="visually-hidden" htmlFor="school-search">
+              {t.schoolSearch}
+            </label>
+            <input
+              id="school-search"
+              className="search"
+              placeholder={t.schoolSearchPlaceholder}
+              value={schoolQuery}
+              onChange={(e) => setSchoolQuery(e.target.value)}
+            />
+            <div className="school-list">
+              {props.schools.filter((s) => matches(s, schoolQuery)).map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  className={`school ${school?.key === s.key ? 'school-on' : ''}`}
+                  onClick={() => {
+                    set({ school: s })
+                    // Dates already chosen (editing from the banner): go straight to the search step.
+                    setStep(stepsDone({ ...draft, school: s }) === 3 ? FORM_STEPS - 1 : 1)
+                  }}
+                  aria-pressed={school?.key === s.key}
+                >
+                  <SchoolLogo school={s} />
+                  <span>
+                    <span className="airline">{s.name}</span>
+                    <span className="muted block">{s.address}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="muted">{t.schoolsSupported(props.schools.length)}</p>
+          </div>
+        )}
 
-      <fieldset className="card">
-        <legend className="step">{t.stepPrefs}</legend>
-        <div className="row">
-          <span>{t.suitcases}</span>
-          <span className="stepper">
-            <button type="button" onClick={() => setBags((b) => Math.max(0, b - 1))} aria-label={t.fewerBags}>
-              −
-            </button>
-            <span aria-live="polite">{t.bagCount(bags)}</span>
-            <button type="button" onClick={() => setBags((b) => Math.min(6, b + 1))} aria-label={t.moreBags}>
-              +
-            </button>
-          </span>
-        </div>
-        <div className="row wrap">
-          <span>{t.preferredAirlines}</span>
-          <span className="chips">
-            {AIRLINE_CHOICES.map((a) => (
-              <button
-                key={a.value}
-                type="button"
-                className={`chip ${airlines.includes(a.value) ? 'chip-on' : ''}`}
-                aria-pressed={airlines.includes(a.value)}
-                onClick={() => toggleAirline(a.value)}
-              >
-                {a[lang]}
-              </button>
-            ))}
-          </span>
-        </div>
-        <div className="row wrap">
-          <span>{t.nonstopBudget}</span>
-          <span className="chips">
-            {NONSTOP_BUDGETS.map((b) => (
-              <button
-                key={b}
-                type="button"
-                className={`chip ${budget === b ? 'chip-on' : ''}`}
-                aria-pressed={budget === b}
-                onClick={() => setBudget(b)}
-              >
-                {b === 0 ? t.noPreference : `+$${b}`}
-              </button>
-            ))}
-          </span>
-        </div>
-      </fieldset>
+        {step === 1 && (
+          <div className="form-body form-split">
+            <div className="calendar-card">
+              <DayPicker
+                mode="single"
+                locale={locale}
+                selected={moveIn}
+                onSelect={pickMoveIn}
+                disabled={{ before: today }}
+                defaultMonth={moveIn ?? today}
+              />
+            </div>
+            <label className="time-field">
+              <span className="muted">{t.moveInTime}</span>
+              <select value={moveInTime} onChange={(e) => set({ moveInTime: e.target.value })}>
+                {MOVE_IN_TIMES.map((time) => (
+                  <option key={time}>{time}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
 
-      <button type="button" className="primary" disabled={!ready || props.disabled} onClick={submit}>
-        {t.findFlights}
-      </button>
+        {step === 2 && moveIn && range?.from && (
+          <div className="form-body">
+            <div className="calendar-card">
+              <DayPicker
+                key={toIso(moveIn)} // remount so the calendar opens on the new default range
+                mode="range"
+                locale={locale}
+                numberOfMonths={range.from.getMonth() === moveIn.getMonth() ? 1 : 2}
+                selected={range}
+                onSelect={(r) => set({ range: r })}
+                max={maxDays - 1}
+                disabled={[{ before: today }, { after: moveIn }]}
+                defaultMonth={range.from}
+                resetOnSelect
+              />
+            </div>
+            {range.to && (
+              <p className="airline">
+                {day(range.from)} ~ {day(range.to)} · {t.days(daysBetween(range.from, range.to))}
+              </p>
+            )}
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="form-body">
+            <div className="form-split">
+              <div className="row white-card">
+                <span>{t.suitcases}</span>
+                <span className="stepper">
+                  <button type="button" onClick={() => set({ bags: Math.max(0, bags - 1) })} aria-label={t.fewerBags}>
+                    −
+                  </button>
+                  <span aria-live="polite">{t.bagCount(bags)}</span>
+                  <button type="button" onClick={() => set({ bags: Math.min(6, bags + 1) })} aria-label={t.moreBags}>
+                    +
+                  </button>
+                </span>
+              </div>
+              <p className="white-card bag-hint">
+                <span className="hint-dot" aria-hidden />
+                {t.bagHint(bags, bags >= XL_MIN_LARGE_SUITCASES)}
+              </p>
+            </div>
+            <div className="row wrap">
+              <span>{t.preferredAirlines}</span>
+              <span className="chips">
+                {AIRLINE_CHOICES.map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    className={`chip ${airlines.includes(a.value) ? 'chip-on' : ''}`}
+                    aria-pressed={airlines.includes(a.value)}
+                    onClick={() => toggleAirline(a.value)}
+                  >
+                    {a[lang]}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <div className="row wrap">
+              <span>{t.nonstopBudget}</span>
+              <span className="chips">
+                {NONSTOP_BUDGETS.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    className={`chip ${budget === b ? 'chip-on' : ''}`}
+                    aria-pressed={budget === b}
+                    onClick={() => set({ budget: b })}
+                  >
+                    {b === 0 ? t.noPreference : `+$${b}`}
+                  </button>
+                ))}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="form-nav">
+        {step > 0 && (
+          <button type="button" className="text-button" onClick={() => setStep(step - 1)}>
+            {t.back}
+          </button>
+        )}
+        <span className="spacer" />
+        {next && (
+          <button type="button" className="primary form-next" disabled={next.disabled} onClick={next.onClick}>
+            {next.label}
+          </button>
+        )}
+      </div>
       <p className="muted">{t.chatHint}</p>
-    </div>
+    </section>
   )
 }

@@ -1,4 +1,6 @@
-"""Save trips and confirmed plans to Postgres from the agent tools.
+"""Save trips and plans to Postgres from the agent tools.
+
+A plan is saved as a draft; the user confirms it in the web app (POST /api/plans/{id}/confirm).
 
 Saving is best effort for trips (the conversation can continue without it),
 but a plan we can't save is reported so the user isn't promised a link that
@@ -11,7 +13,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.db_models import Plan, Trip
+from app.db_models import ConversationSession, Plan, Trip
 from app.models import ArrivalPlan, TripParams
 
 log = logging.getLogger(__name__)
@@ -44,13 +46,15 @@ def save_plan(session_id: str, plan: ArrivalPlan) -> uuid.UUID | None:
             trip = db.scalar(select(Trip).where(Trip.session_id == session_id))
             if trip is None:
                 return None
+            conversation = db.get(ConversationSession, session_id)
             row = Plan(
                 trip_id=trip.id,
+                user_id=conversation.user_id if conversation else None,
                 flight=plan.flight.model_dump(mode="json"),
                 hotel=plan.hotel.model_dump(mode="json") if plan.hotel else None,
                 ride=plan.ride.model_dump(mode="json"),
                 total_usd=Decimal(str(round(plan.total_usd, 2))),
-                status="confirmed",
+                status="draft",
             )
             db.add(row)
             db.flush()

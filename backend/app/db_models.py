@@ -22,6 +22,26 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    google_sub: Mapped[str] = mapped_column(String(255), unique=True)
+    email: Mapped[str] = mapped_column(String(320))
+    name: Mapped[str | None] = mapped_column(String(255))
+    picture: Mapped[str | None] = mapped_column(String(2048))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ConversationSession(Base):
+    """Ownership of ADK conversations, without changing ADK-managed tables."""
+
+    __tablename__ = "conversation_sessions"
+
+    session_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
+
+
 class Trip(Base):
     __tablename__ = "trips"
 
@@ -57,6 +77,7 @@ class Plan(Base):
     __tablename__ = "plans"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
     trip_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("trips.id"), index=True)
     flight: Mapped[dict] = mapped_column(JsonType)
     hotel: Mapped[dict | None] = mapped_column(JsonType)  # None when arriving on move-in day
