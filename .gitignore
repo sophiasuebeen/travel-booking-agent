@@ -12,3 +12,4 @@ design-reference/
 CLAUDE.md
 
 *.egg-info/
+.adk/
