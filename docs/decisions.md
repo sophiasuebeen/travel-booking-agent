@@ -41,6 +41,7 @@ One line per decision: what we chose and why.
 - **No keys on the server for Google.** The VM runs as a service account that only has `Vertex AI User`; the only secret in the VM's `.env` is the SerpApi key.
 - **Shared access code retained during the account rollout.** Chat and individual plan endpoints accept either a Google login session or the existing `X-Access-Code`. Code-only callers remain in the unowned legacy scope; a logged-in user always stays in their own scope, even when a code is also supplied. The prior local-development bypass when `APP_ACCESS_CODE` is empty remains. `/health` stays open.
 - **Postgres has no published port in production.** Only the app container can reach it.
+- **HTTPS through Tailscale Funnel.** Google sign-in only accepts HTTPS origins with a host name (or localhost), and the VM had only an IP. Funnel gives the VM a stable `*.ts.net` HTTPS address with a managed certificate and no open inbound port, so the VM's public port 80 firewall rule is now disabled. A custom domain (Cloudflare Tunnel or Cloud Run) can replace it later without code changes; users would sign in once more because cookies are per host.
 - **Fast, bounded LLM calls.** Thinking level LOW (~7s -> ~2s per call), and each call times out after 20s and is retried, because some calls hung for 45s+ while a retry returned in seconds.
 
 ## Saved trips and calendar
