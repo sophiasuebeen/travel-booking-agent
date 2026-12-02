@@ -9,3 +9,6 @@ node_modules/
 web/dist/
 PLAN.md
 design-reference/
+CLAUDE.md
+
+*.egg-info/

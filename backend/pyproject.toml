@@ -4,15 +4,22 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",
-    "uvicorn",
+    "uvicorn[standard]",
     "pydantic>=2",
     "httpx",
-    "diskcache",
     "python-dotenv",
+    "google-adk",
+    "sqlalchemy>=2",
+    "alembic",
+    "psycopg[binary]>=3",
+    "redis>=5",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

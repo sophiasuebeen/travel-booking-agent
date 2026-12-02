@@ -4,12 +4,14 @@ A natural-language agent that helps international students plan their arrival �
 
 ## Structure
 
-- `backend/` — Python 3.12 + FastAPI, tools and agent
+- `backend/` — Python 3.12, FastAPI, Google ADK agent, tools, SQLAlchemy
+- `docs/decisions.md` — design decisions and why
 - `web/` — React + TypeScript (Vite)
 
 ## Run backend
 
 ```bash
+docker compose up -d          # Postgres + Redis
 cd backend
 cp .env.example .env
 pip install -e ".[dev]"
