@@ -13,7 +13,8 @@ from app.tools.search_flights import rank_all
 @pytest.mark.parametrize(
     "said,key",
     [("컬럼비아", "COLUMBIA"), ("UC Berkeley", "BERKELEY"), ("버클리", "BERKELEY"), ("harvard university", "HARVARD"),
-     ("Purdue", "PURDUE"), ("nyu", "NYU")],
+     ("Purdue", "PURDUE"), ("nyu", "NYU"), ("Tufts", "TUFTS"), ("럿거스", "RUTGERS"), ("유펜", "UPENN"),
+     ("WashU", "WASHU"), ("워싱턴대", "UW"), ("UW Madison", "UW-MADISON"), ("ut-austin", "UT-AUSTIN")],
 )
 def test_school_aliases(said, key):
     assert get_school(said).key == key
@@ -50,3 +51,26 @@ def test_purdue_deadline_uses_campus_time_not_chicago_time():
     assert rank_all([flight], trip(ready_on_campus - timedelta(minutes=1))) == []
     # Had we compared in Chicago time, the cut-off would be an hour off.
     assert ready_on_campus.hour == (land + timedelta(minutes=90 + ride.duration_min)).hour + 1
+
+
+def test_aliases_are_lowercase_and_point_to_one_school():
+    """get_school matches lowercased input exactly, so an alias must be lowercase and unique."""
+    owners: dict[str, set[str]] = {}
+    for s in SCHOOLS.values():
+        for alias in (s.key.lower(), s.name.lower(), *s.aliases):
+            assert alias == alias.lower(), (s.key, alias)
+            owners.setdefault(alias, set()).add(s.key)
+    assert {a: keys for a, keys in owners.items() if len(keys) > 1} == {}
+
+
+def test_far_campus_suggests_a_shuttle():
+    """Cornell is hours from JFK: the ride estimate flags it as a long transfer."""
+    cornell = SCHOOLS["CORNELL"]
+    ride = estimate_ride("JFK", cornell.address, datetime(2027, 1, 5, 12, 0, tzinfo=ZoneInfo("America/New_York")), 2,
+                         to=(cornell.lat, cornell.lng))
+    assert ride.long_transfer
+
+
+def test_arizona_campus_has_no_daylight_saving():
+    asu = ZoneInfo(SCHOOLS["ASU"].tz)
+    assert datetime(2027, 1, 5, tzinfo=asu).utcoffset() == datetime(2027, 7, 5, tzinfo=asu).utcoffset()

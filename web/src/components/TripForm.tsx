@@ -26,9 +26,27 @@ const matches = (s: School, q: string) => {
   return [s.key, s.name, ...s.aliases].some((x) => x.toLowerCase().includes(query))
 }
 
+// Badge text when there's no logo: short keys as they are (NYU, GATECH), a common short
+// name where initials would clash (Northeastern vs Northwestern), otherwise the name's
+// initials (Northwestern University -> NU, The Ohio State University -> OSU).
+const BADGE_NAMES: Record<string, string> = { NORTHEASTERN: 'NEU', RUTGERS: 'RU' }
+const badgeText = (s: School) =>
+  BADGE_NAMES[s.key] ??
+  (s.key.length <= 6
+    ? s.key
+    : s.name
+        .split(/[\s-]+/)
+        .filter((w) => /^[A-Z]/.test(w) && w !== 'The')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 4))
+
 function SchoolLogo({ school }: { school: School }) {
   const [failed, setFailed] = useState(false)
-  if (!school.logo_url || failed) return <span className="badge">{school.key}</span>
+  if (!school.logo_url || failed) {
+    const text = badgeText(school)
+    return <span className={text.length > 4 ? 'badge badge-long' : 'badge'}>{text}</span>
+  }
   return (
     <img
       src={school.logo_url}

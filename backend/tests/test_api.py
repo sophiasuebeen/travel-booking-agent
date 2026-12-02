@@ -12,6 +12,7 @@ from google.genai import types
 from app.agent import state as S
 from app.db import SessionLocal
 from app.db_models import Plan, Trip
+from app.schools import SCHOOLS
 
 
 @pytest.fixture
@@ -172,7 +173,7 @@ def test_access_code_is_required_when_set(client, monkeypatch):
 def test_schools_and_departure_range(client):
     schools = client.get("/api/schools").json()
     keys = [s["key"] for s in schools]
-    assert len(keys) == 11 and keys[0] == "NYU" and "PURDUE" in keys
+    assert keys == list(SCHOOLS) and keys[0] == "NYU" and "TUFTS" in keys
     r = client.get("/api/departure-range", params={"move_in": "2030-01-18"}).json()
     assert r == {"date_from": "2030-01-12", "date_to": "2030-01-18", "max_days": 7}
 

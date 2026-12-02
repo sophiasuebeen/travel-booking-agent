@@ -63,7 +63,7 @@ def test_full_flow_with_fixtures(ctx):
         (dict(date_from="2027-01-01", date_to="2027-01-10"), "at most 7 days"),
         (dict(date_from="2027-01-19", date_to="2027-01-19"), "after move-in"),
         (dict(move_in_date="Jan 18"), "Invalid isoformat"),
-        (dict(school="Stanford"), "unsupported school"),
+        (dict(school="Caltech"), "unsupported school"),
     ],
 )
 def test_set_trip_details_returns_errors_the_model_can_explain(ctx, overrides, message):
