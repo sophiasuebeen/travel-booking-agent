@@ -19,7 +19,7 @@ def client(monkeypatch):
     monkeypatch.setenv("SESSION_STORE", "memory")
     from app.main import app
 
-    with TestClient(app) as c:
+    with TestClient(app, headers={"Origin": "http://localhost:5173"}) as c:
         yield c
 
 

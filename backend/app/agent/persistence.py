@@ -13,7 +13,7 @@ from decimal import Decimal
 from sqlalchemy import select
 
 from app.db import SessionLocal
-from app.db_models import Plan, Trip
+from app.db_models import ConversationSession, Plan, Trip
 from app.models import ArrivalPlan, TripParams
 
 log = logging.getLogger(__name__)
@@ -46,8 +46,10 @@ def save_plan(session_id: str, plan: ArrivalPlan) -> uuid.UUID | None:
             trip = db.scalar(select(Trip).where(Trip.session_id == session_id))
             if trip is None:
                 return None
+            conversation = db.get(ConversationSession, session_id)
             row = Plan(
                 trip_id=trip.id,
+                user_id=conversation.user_id if conversation else None,
                 flight=plan.flight.model_dump(mode="json"),
                 hotel=plan.hotel.model_dump(mode="json") if plan.hotel else None,
                 ride=plan.ride.model_dump(mode="json"),
