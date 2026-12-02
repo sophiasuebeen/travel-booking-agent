@@ -90,6 +90,60 @@ def test_get_plan(client):
     assert res.json()["total_usd"] == 722.5
 
 
+def _saved_plan(session_id: str) -> uuid.UUID:
+    with SessionLocal.begin() as db:
+        trip = Trip(
+            session_id=session_id,
+            school="NYU",
+            school_address="70 Washington Square S",
+            move_in_at=datetime(2027, 1, 18, 15, 0, tzinfo=timezone.utc),
+            date_from=date(2027, 1, 15),
+            date_to=date(2027, 1, 16),
+        )
+        db.add(trip)
+        db.flush()
+        plan = Plan(
+            trip_id=trip.id,
+            flight={
+                "airline": "Korean Air", "flight_number": "KE 81", "origin": "ICN", "destination": "JFK",
+                "departs_at": "2027-01-16T10:00:00+09:00", "arrives_at": "2027-01-16T11:00:00-05:00",
+                "stops": 0, "price_usd": 632, "booking_url": None,
+            },
+            hotel=None,
+            ride={
+                "from_airport": "JFK", "vehicle": "UberXL", "low_usd": 80, "high_usd": 100, "mid_usd": 90,
+                "duration_min": 60, "late_night": False, "deeplink": "https://m.uber.com/x",
+            },
+            total_usd=Decimal("722.00"),
+        )
+        db.add(plan)
+        db.flush()
+        return plan.id
+
+
+def test_confirm_plan_marks_it_confirmed(client):
+    plan_id = _saved_plan("confirm-test")
+    assert client.get(f"/api/plans/{plan_id}").json()["status"] == "draft"
+    res = client.post(f"/api/plans/{plan_id}/confirm")
+    assert res.status_code == 200
+    assert res.json()["status"] == "confirmed"
+    assert res.json()["move_in_at"] == "2027-01-18T10:00:00-05:00"  # campus time, not UTC
+    assert client.post(f"/api/plans/{plan_id}/confirm").status_code == 200  # idempotent
+    assert client.post(f"/api/plans/{uuid.uuid4()}/confirm").status_code == 404
+
+
+def test_plan_calendar_is_an_ics_file_without_an_access_code(client, monkeypatch):
+    monkeypatch.setenv("APP_ACCESS_CODE", "s3cret")
+    plan_id = _saved_plan("ics-test")
+    res = client.get(f"/api/plans/{plan_id}/calendar.ics")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/calendar")
+    assert "BEGIN:VCALENDAR" in res.text
+    assert "DTSTART:20270118T150000Z" in res.text  # move-in
+    assert "DTSTART:20270116T173000Z" in res.text  # ride: 11:00 EST landing + 90 min
+    assert client.get(f"/api/plans/{uuid.uuid4()}/calendar.ics").status_code == 404
+
+
 def test_missing_plan_is_404(client):
     assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 404
 
@@ -110,6 +164,7 @@ def test_access_code_is_required_when_set(client, monkeypatch):
     assert client.post("/api/chat", json={"message": "hi"}, headers={"X-Access-Code": "nope"}).status_code == 401
     assert client.post("/api/chat", json={"message": "hi"}, headers={"X-Access-Code": "s3cret"}).status_code == 200
     assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 401
+    assert client.post(f"/api/plans/{uuid.uuid4()}/confirm").status_code == 401
     assert client.get("/health").status_code == 200  # monitoring stays open
 
 

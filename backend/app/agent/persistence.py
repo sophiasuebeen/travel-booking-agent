@@ -1,4 +1,6 @@
-"""Save trips and confirmed plans to Postgres from the agent tools.
+"""Save trips and plans to Postgres from the agent tools.
+
+A plan is saved as a draft; the user confirms it in the web app (POST /api/plans/{id}/confirm).
 
 Saving is best effort for trips (the conversation can continue without it),
 but a plan we can't save is reported so the user isn't promised a link that
@@ -50,7 +52,7 @@ def save_plan(session_id: str, plan: ArrivalPlan) -> uuid.UUID | None:
                 hotel=plan.hotel.model_dump(mode="json") if plan.hotel else None,
                 ride=plan.ride.model_dump(mode="json"),
                 total_usd=Decimal(str(round(plan.total_usd, 2))),
-                status="confirmed",
+                status="draft",
             )
             db.add(row)
             db.flush()

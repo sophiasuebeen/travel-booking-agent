@@ -42,3 +42,8 @@ One line per decision: what we chose and why.
 - **A shared access code instead of accounts.** The URL is public, so `/api/*` needs `X-Access-Code`; otherwise anyone could spend the SerpApi quota and Gemini budget. `/health` stays open.
 - **Postgres has no published port in production.** Only the app container can reach it.
 - **Fast, bounded LLM calls.** Thinking level LOW (~7s -> ~2s per call), and each call times out after 20s and is retried, because some calls hung for 45s+ while a retry returned in seconds.
+
+## Saved trips and calendar
+
+- **Plans are drafts until the user confirms.** The agent saves every finished plan as `draft`; the web app's confirm button (`POST /api/plans/{id}/confirm`) marks it `confirmed`. "My trips" lists confirmed plan ids kept in the browser's localStorage, since v1 has no accounts.
+- **Calendar export as .ics, no Google or Apple OAuth.** `GET /api/plans/{id}/calendar.ics` returns the flight, airport ride, hotel stay (all-day) and move-in, in UTC, with reminders 3 hours before departure and a day before move-in. It needs no access code: calendar apps open the URL directly and can't send headers, the plan id is an unguessable UUID, and the file spends no API quota. Google Calendar gets a one-event "add" link for the flight.

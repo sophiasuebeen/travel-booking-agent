@@ -1,6 +1,18 @@
-import { useEffect, useState } from 'react'
-import { AccessCodeError, BusyError, saveAccessCode, savedAccessCode, sendChat, type ChatResponse } from './api'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  AccessCodeError,
+  addSavedPlanId,
+  BusyError,
+  confirmPlan,
+  saveAccessCode,
+  savedAccessCode,
+  savedPlanIds,
+  sendChat,
+  type ChatResponse,
+} from './api'
 import { ChatPanel, type Message } from './components/ChatPanel'
+import { Confetti } from './components/Confetti'
+import { MyTrips } from './components/MyTrips'
 import { FlightCard } from './components/FlightCard'
 import { HotelCard, RideCard } from './components/HotelCard'
 import { PlanTimeline } from './components/PlanTimeline'
@@ -17,6 +29,24 @@ export default function App() {
   const [accessCode, setAccessCode] = useState(savedAccessCode)
   const [needCode, setNeedCode] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
+  // Home ("My trips") when this browser has confirmed trips, otherwise straight to planning.
+  const [view, setView] = useState<'home' | 'plan'>(() => (savedPlanIds().length ? 'home' : 'plan'))
+  const [celebrating, setCelebrating] = useState(false)
+  const askForCode = useCallback(() => setNeedCode(true), [])
+
+  // After a confirm: confetti, then home with a fresh conversation for the next plan.
+  const onConfirmed = (planId: string) => {
+    addSavedPlanId(planId)
+    setCelebrating(true)
+    window.setTimeout(() => {
+      setCelebrating(false)
+      setMessages([{ role: 'agent', text: t.greeting }])
+      setSessionId(null)
+      setLast(null)
+      setView('home')
+      window.scrollTo({ top: 0 })
+    }, 1800)
+  }
 
   // `display` goes in the chat bubble; `payload` is what the agent receives (the form sends a
   // structured line, but the user sees a readable summary).
@@ -67,8 +97,15 @@ export default function App() {
     <LangContext.Provider value={lang}>
     <div className="page" lang={lang}>
       <header className="nav">
-        <span className="wordmark">arrival</span>
+        <button type="button" className="wordmark" onClick={() => setView('home')}>
+          arrival
+        </button>
         <span className="muted">{t.tagline}</span>
+        {view === 'plan' && (
+          <button type="button" className="chip nav-trips" onClick={() => setView('home')}>
+            {t.myTrips}
+          </button>
+        )}
         <span className="lang-switch" role="group" aria-label="Language">
           {(['ko', 'en'] as const).map((l) => (
             <button
@@ -84,15 +121,32 @@ export default function App() {
         </span>
       </header>
       {needCode && <AccessCodeForm onSubmit={submitCode} />}
-      <main className="layout">
-        <ChatPanel messages={messages} busy={busy} onSend={(text) => send(text)} />
-        <Results
-          data={last}
-          busy={busy}
-          onPick={(n) => send(t.pickOption(n))}
-          onTripForm={(v) => send(v.display, v.payload)}
-        />
-      </main>
+      {view === 'home' ? (
+        <main>
+          <MyTrips accessCode={accessCode} onNeedCode={askForCode} onNewPlan={() => setView('plan')} />
+        </main>
+      ) : (
+        <main className="layout">
+          <ChatPanel messages={messages} busy={busy} onSend={(text) => send(text)} />
+          <Results
+            data={last}
+            busy={busy}
+            accessCode={accessCode}
+            onNeedCode={askForCode}
+            onConfirmed={onConfirmed}
+            onPick={(n) => send(t.pickOption(n))}
+            onTripForm={(v) => send(v.display, v.payload)}
+          />
+        </main>
+      )}
+      {celebrating && (
+        <>
+          <Confetti />
+          <div className="toast" role="status">
+            {t.savedToast}
+          </div>
+        </>
+      )}
     </div>
     </LangContext.Provider>
   )
@@ -101,6 +155,9 @@ export default function App() {
 function Results(props: {
   data: ChatResponse | null
   busy: boolean
+  accessCode: string
+  onNeedCode: () => void
+  onConfirmed: (planId: string) => void
   onPick: (n: number) => void
   onTripForm: (v: TripFormValue) => void
 }) {
@@ -118,6 +175,12 @@ function Results(props: {
       <section className="results" aria-label="Results">
         <h2 className="section-title">{t.planTitle}</h2>
         <PlanTimeline plan={d.plan} />
+        <ConfirmPlanButton
+          planId={d.plan_id}
+          accessCode={props.accessCode}
+          onNeedCode={props.onNeedCode}
+          onConfirmed={props.onConfirmed}
+        />
       </section>
     )
   }
@@ -148,6 +211,43 @@ function Results(props: {
         ))}
       </div>
     </section>
+  )
+}
+
+function ConfirmPlanButton(props: {
+  planId: string | null
+  accessCode: string
+  onNeedCode: () => void
+  onConfirmed: (planId: string) => void
+}) {
+  const t = useT()
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  const { planId } = props
+  if (!planId) return <p className="reason">{t.planNotSaved}</p>
+
+  const confirm = async () => {
+    setState('saving')
+    try {
+      await confirmPlan(planId, props.accessCode)
+      setState('saved')
+      props.onConfirmed(planId)
+    } catch (e) {
+      setState('failed')
+      if (e instanceof AccessCodeError) props.onNeedCode()
+    }
+  }
+
+  return (
+    <div className="confirm-plan">
+      <button type="button" className="primary" disabled={state === 'saving' || state === 'saved'} onClick={confirm}>
+        {state === 'saving' ? t.confirming : t.confirmPlan}
+      </button>
+      {state === 'failed' && (
+        <p className="reason" role="alert">
+          {t.confirmFailed}
+        </p>
+      )}
+    </div>
   )
 }
 

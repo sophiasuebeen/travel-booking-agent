@@ -132,7 +132,7 @@ def test_trip_and_plan_are_saved_to_the_database(ctx):
 
     with SessionLocal() as db:
         plan = db.get(Plan, uuid.UUID(ctx.state[S.PLAN_ID]))
-        assert plan.status == "confirmed"
+        assert plan.status == "draft"  # confirmed later by the user in the web app
         assert plan.trip.session_id == ctx.session.id
         assert float(plan.total_usd) > plan.flight["price_usd"]
 

@@ -50,6 +50,15 @@ export type Plan = {
   total_usd: number
 }
 
+// A plan read back from the server (GET /api/plans/{id}).
+export type SavedPlan = Plan & {
+  id: string
+  status: 'draft' | 'confirmed'
+  school: string
+  move_in_at: string // campus local time
+  created_at: string
+}
+
 export type Stage = 'collecting' | 'choosing_flight' | 'choosing_hotel' | 'done'
 
 export type ChatResponse = {
@@ -122,6 +131,69 @@ export async function sendChat(
   if (res.status === 503) throw new BusyError('assistant busy')
   if (!res.ok) throw new Error(`chat failed: ${res.status}`)
   return res.json()
+}
+
+export class PlanNotFoundError extends Error {}
+
+async function planRequest(path: string, accessCode: string, method = 'GET'): Promise<SavedPlan> {
+  const res = await fetch(`/api/plans/${path}`, { method, headers: { 'X-Access-Code': accessCode } })
+  if (res.status === 401) throw new AccessCodeError('access code required')
+  if (res.status === 404) throw new PlanNotFoundError('plan not found')
+  if (!res.ok) throw new Error(`plan request failed: ${res.status}`)
+  return res.json()
+}
+
+export const fetchPlan = (id: string, accessCode: string) => planRequest(id, accessCode)
+export const confirmPlan = (id: string, accessCode: string) => planRequest(`${id}/confirm`, accessCode, 'POST')
+
+// "My trips": v1 has no accounts, so confirmed plan ids live in this browser.
+const SAVED_KEY = 'arrival-saved-plans'
+
+export function savedPlanIds(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]')
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeSavedPlanIds(ids: string[]) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify(ids))
+  } catch {
+    // private mode etc.: the trip stays on the server, just not listed here
+  }
+}
+
+export const addSavedPlanId = (id: string) => writeSavedPlanIds([id, ...savedPlanIds().filter((x) => x !== id)])
+export const removeSavedPlanId = (id: string) => writeSavedPlanIds(savedPlanIds().filter((x) => x !== id))
+
+// Calendar export. The .ics URL needs no access code, so Apple Calendar can open it directly.
+export const icsUrl = (planId: string) => `/api/plans/${planId}/calendar.ics`
+
+// 2027-01-16T01:00:00.000Z -> 20270116T010000Z
+const gcalTime = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
+// Google Calendar's link adds one event: the flight, with the rest of the trip in its notes.
+export function googleCalendarUrl(plan: SavedPlan): string {
+  const f = plan.flight
+  const notes = [
+    `${f.airline} ${f.flight_number}`,
+    plan.hotel ? `Hotel: ${plan.hotel.name} (${plan.hotel.nights} night(s))` : null,
+    `Ride: ${plan.ride.vehicle}, about $${plan.ride.low_usd}-${plan.ride.high_usd}`,
+    `Move-in: ${plan.move_in_at.slice(0, 16).replace('T', ' ')} (campus time)`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Flight ${f.origin} → ${f.destination} (${f.flight_number})`,
+    dates: `${gcalTime(f.departs_at)}/${gcalTime(f.arrives_at)}`,
+    details: notes,
+    location: `${f.origin} airport`,
+  })
+  return `https://calendar.google.com/calendar/render?${params}`
 }
 
 // Show the wall-clock time written in the ISO string (the airport's local time).
