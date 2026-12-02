@@ -146,6 +146,19 @@ def test_direct_premium_can_flip_the_ranking():
     assert ranked[0].flight.flight_number == "DIRECT"
 
 
+def test_nonstop_premium_changes_the_order_but_not_the_real_total():
+    arrival = datetime(2027, 1, 16, 18, 0, tzinfo=NY)
+    direct = flight(arrival, price=900, number="DIRECT")
+    connecting = flight(arrival, price=800, stops=1, number="CONNECT")
+    ranked = rank_flights([direct, connecting], trip(), direct_premium_usd=150)
+    by_number = {r.flight.flight_number: r for r in ranked}
+    assert ranked[0].flight.flight_number == "DIRECT"
+    # The connecting flight still shows what the student would actually pay.
+    assert by_number["CONNECT"].total_usd == 800 + 2 * 200 + by_number["CONNECT"].ride_mid_usd
+    assert by_number["CONNECT"].score_usd == by_number["CONNECT"].total_usd + 150
+    assert "$100 more than the cheapest option, within the $150 you'd pay for nonstop" in ranked[0].reason
+
+
 def test_hard_constraints():
     late_night = flight(datetime(2027, 1, 16, 23, 0, tzinfo=NY), price=500, number="NIGHT")
     connecting = flight(datetime(2027, 1, 16, 15, 0, tzinfo=NY), price=500, stops=1, number="CONNECT")

@@ -158,3 +158,17 @@ def test_preferred_airlines_are_numbered_after_the_top_picks(ctx):
     # The user can pick a preferred option by its number.
     chosen = choose_flight(len(flights["options"]) + 1, tool_context=ctx)
     assert chosen["status"] == "ok"
+
+
+def test_nonstop_premium_is_saved_with_the_trip_and_used_by_find_flights(ctx):
+    # In the fixtures the cheapest nonstop costs ~$300 more in total, so $400 flips option 1.
+    set_trip(ctx, direct_premium_usd=400)
+    assert ctx.state[S.TRIP]["direct_premium_usd"] == 400
+    with_premium = find_flights(tool_context=ctx)["options"]
+    without = find_flights(direct_premium_usd=0, tool_context=ctx)["options"]  # explicit override
+    assert "direct" in with_premium[0]
+    assert with_premium != without
+
+
+def test_negative_nonstop_premium_is_rejected(ctx):
+    assert set_trip(ctx, direct_premium_usd=-5)["status"] == "error"

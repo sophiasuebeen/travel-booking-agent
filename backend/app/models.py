@@ -42,7 +42,8 @@ class RankedFlight(BaseModel):
     hotel_nights: int
     hotel_usd: float  # estimated from a nightly rate before the hotel search
     ride_mid_usd: float
-    total_usd: float
+    total_usd: float  # real money: ticket + hotel + ride
+    score_usd: float = 0.0  # what we rank by: total + nonstop premium for connecting flights
     reason: str = ""
 
     def summary(self) -> str:

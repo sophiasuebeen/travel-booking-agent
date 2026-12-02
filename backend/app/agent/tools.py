@@ -45,6 +45,7 @@ def set_trip_details(
     tool_context: ToolContext,
     school: str = "NYU",
     preferred_airlines: list[str] | None = None,
+    direct_premium_usd: float = 0.0,
 ) -> dict:
     """Save the student's trip details. Call this once you know all of them.
 
@@ -57,6 +58,7 @@ def set_trip_details(
         school: School code. Only "NYU" is supported.
         preferred_airlines: Airlines the student prefers even if pricier, as they said them
             (e.g. ["대한항공", "Air Premia"]). Empty if no preference.
+        direct_premium_usd: How many extra dollars the student would pay in total to fly nonstop. 0 if none.
     """
     try:
         sch = get_school(school)
@@ -74,6 +76,8 @@ def set_trip_details(
         return _error("the earliest departure is after move-in")
     if large_suitcases < 0:
         return _error("large_suitcases must be 0 or more")
+    if direct_premium_usd < 0:
+        return _error("direct_premium_usd must be 0 or more")
 
     trip = TripParams(
         date_from=start,
@@ -88,6 +92,7 @@ def set_trip_details(
         **trip.model_dump(mode="json"),
         "school": sch.key,
         "preferred_airlines": list(dict.fromkeys(known)),
+        "direct_premium_usd": direct_premium_usd,
     }
     tool_context.state[S.STAGE] = "choosing_flight"
     save_trip(tool_context.session.id, sch.key, trip)
@@ -95,6 +100,7 @@ def set_trip_details(
         "status": "ok",
         "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}",
         "preferred_airlines": known,
+        "direct_premium_usd": direct_premium_usd,
     }
     if unknown:
         result["unrecognized_airlines"] = unknown
@@ -106,7 +112,7 @@ def find_flights(
     direct_only: bool = False,
     max_layover_hours: float = 6.0,
     latest_arrival_hour: int = 24,
-    direct_premium_usd: float = 0.0,
+    direct_premium_usd: float = -1,
 ) -> dict:
     """Find up to 3 flights ranked by total arrival cost (flight + hotel nights + ride).
 
@@ -114,7 +120,7 @@ def find_flights(
         direct_only: Only nonstop flights.
         max_layover_hours: Longest acceptable single layover. Default 6.
         latest_arrival_hour: Drop flights landing at or after this hour in New York (0-24). 24 = no limit.
-        direct_premium_usd: Extra dollars the student would pay to fly nonstop.
+        direct_premium_usd: Override the nonstop premium saved with the trip. -1 = use the saved value.
     """
     trip = _trip(tool_context)
     if trip is None:
@@ -133,7 +139,11 @@ def find_flights(
         direct_only=direct_only,
         max_layover_hours=max_layover_hours,
         latest_arrival_hour=None if latest_arrival_hour >= 24 else latest_arrival_hour,
-        direct_premium_usd=direct_premium_usd,
+        direct_premium_usd=(
+            direct_premium_usd
+            if direct_premium_usd >= 0
+            else tool_context.state[S.TRIP].get("direct_premium_usd", 0.0)
+        ),
     )
     # One numbered list: top picks first, then preferred-airline picks.
     tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked + preferred]

@@ -111,28 +111,30 @@ def rank_all(
             continue  # misses move-in
 
         nights = hotel_nights(f.arrives_at, trip.move_in_at)
-        effective = f.price_usd + (0 if f.is_direct else direct_premium_usd)
+        premium = 0 if f.is_direct else direct_premium_usd
         hotel = nights * nightly_hotel_usd
+        total = f.price_usd + hotel + ride.mid_usd
         ranked.append(
             RankedFlight(
                 flight=f,
-                effective_flight_usd=effective,
+                effective_flight_usd=f.price_usd + premium,
                 hotel_nights=nights,
                 hotel_usd=hotel,
                 ride_mid_usd=ride.mid_usd,
-                total_usd=effective + hotel + ride.mid_usd,
+                total_usd=total,
+                score_usd=total + premium,
             )
         )
 
-    ranked.sort(key=lambda r: (r.total_usd, r.flight.arrives_at - r.flight.departs_at))
+    ranked.sort(key=lambda r: (r.score_usd, r.flight.arrives_at - r.flight.departs_at))
     return ranked
 
 
 def rank_flights(flights: list[FlightOption], trip: TripParams, **filters) -> list[RankedFlight]:
-    """Top 3 by total cost, each with a one-line reason."""
+    """Top 3 by total cost (plus the nonstop premium), each with a one-line reason."""
     ranked = rank_all(flights, trip, **filters)
     top = ranked[:MAX_CANDIDATES]
-    _add_reasons(top, ranked)
+    _add_reasons(top, ranked, filters.get("direct_premium_usd", 0.0))
     return top
 
 
@@ -187,18 +189,28 @@ def search_flight_options(
     """(top picks by total cost, best options on the student's preferred airlines)."""
     ranked = rank_all(collect_flights(trip, fetch), trip, **filters)
     top = ranked[:MAX_CANDIDATES]
-    _add_reasons(top, ranked)
+    _add_reasons(top, ranked, filters.get("direct_premium_usd", 0.0))
     preferred = preferred_picks(ranked, top, preferred_airlines) if preferred_airlines and top else []
     return top, preferred
 
 
-def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight]) -> None:
+def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight], direct_premium_usd: float = 0.0) -> None:
     """Explain each pick against the cheapest ticket, so the model doesn't do the math."""
     if not top:
         return
     cheapest_ticket = min(all_ranked, key=lambda r: r.flight.price_usd)
+    cheapest_total = min(all_ranked, key=lambda r: r.total_usd)
     for i, r in enumerate(top):
-        notes = ["lowest total cost"] if i == 0 else []
+        notes = []
+        if i == 0:
+            if r is cheapest_total or r.total_usd <= cheapest_total.total_usd:
+                notes.append("lowest total cost")
+            elif r.flight.is_direct and direct_premium_usd > 0:
+                extra = r.total_usd - cheapest_total.total_usd
+                notes.append(
+                    f"nonstop; ${extra:.0f} more than the cheapest option, within the ${direct_premium_usd:.0f} "
+                    "you'd pay for nonstop"
+                )
         if r is not cheapest_ticket:
             ticket_diff = r.flight.price_usd - cheapest_ticket.flight.price_usd
             total_diff = cheapest_ticket.total_usd - r.total_usd
@@ -207,7 +219,7 @@ def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight]) -> Non
                     f"ticket ${ticket_diff:.0f} more than the cheapest fare but ${total_diff:.0f} "
                     f"less overall ({cheapest_ticket.hotel_nights - r.hotel_nights} fewer hotel night(s))"
                 )
-        if r.flight.is_direct:
+        if r.flight.is_direct and not any(n.startswith("nonstop") for n in notes):
             notes.append("direct")
         text = "; ".join(notes)
         r.reason = f"{text[0].upper()}{text[1:]}." if text else ""
