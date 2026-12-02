@@ -15,5 +15,7 @@ docker compose up -d          # Postgres + Redis
 cd backend
 cp .env.example .env
 pip install -e ".[dev]"
+alembic upgrade head          # create tables
+pytest
 uvicorn app.main:app --reload
 ```

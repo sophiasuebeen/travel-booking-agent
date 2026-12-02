@@ -16,6 +16,10 @@ One line per decision: what we chose and why.
 - **Ride prices are estimated, not fetched.** Uber's price API needs approval and forbids price comparison, so we use a fare formula and always show a range.
 - **No booking.** We hand off to seller links. Real booking needs payments, PCI compliance and refund handling.
 
+- **Alembic manages only our tables.** `trips`, `searches` and `plans` are migrated by Alembic; ADK's session tables live in the same database but are created by ADK, so autogenerate filters them out.
+- **JSONB for flight, hotel and ride snapshots in `plans`.** A plan is a frozen snapshot of what the user saw; prices change, so we store the values rather than re-query.
+- **`searches` logs every SerpApi call with a cache-hit flag** so we can see how much of the 250/month quota is left.
+
 ## Deployment
 
 - **GCP VM + docker compose.** App, Postgres and Redis run the same way locally and on the VM.
