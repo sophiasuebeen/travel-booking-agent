@@ -63,7 +63,7 @@ def test_full_flow_with_fixtures(ctx):
         (dict(date_from="2027-01-01", date_to="2027-01-10"), "at most 7 days"),
         (dict(date_from="2027-01-19", date_to="2027-01-19"), "after move-in"),
         (dict(move_in_date="Jan 18"), "Invalid isoformat"),
-        (dict(school="MIT"), "unsupported school"),
+        (dict(school="Stanford"), "unsupported school"),
     ],
 )
 def test_set_trip_details_returns_errors_the_model_can_explain(ctx, overrides, message):
@@ -207,3 +207,29 @@ def test_user_dates_override_the_default(ctx):
     result = set_trip(ctx)  # passes 2027-01-15..2027-01-16 explicitly
     assert result["departure_range"] == "2027-01-15..2027-01-16"
     assert "note" not in result
+
+
+def test_fallback_model_answers_when_the_main_model_fails(monkeypatch):
+    import asyncio
+
+    from google.adk.models import LlmRequest
+
+    from app.agent import fallback
+
+    seen = []
+
+    class FakeGemini:
+        async def generate_content_async(self, request, stream=False):
+            seen.append(request.model)
+            yield "fallback reply"
+
+    monkeypatch.setattr(fallback, "_fallback", FakeGemini())
+    request = LlmRequest(model="gemini-3.5-flash")
+    result = asyncio.run(fallback.use_fallback_model(None, request, TimeoutError("504")))
+    assert result == "fallback reply"
+    assert seen == [fallback.FALLBACK_MODEL]
+    assert request.model == "gemini-3.5-flash"  # original request untouched
+
+    # If the fallback itself fails, don't loop.
+    failed = LlmRequest(model=fallback.FALLBACK_MODEL)
+    assert asyncio.run(fallback.use_fallback_model(None, failed, TimeoutError())) is None

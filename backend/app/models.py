@@ -94,6 +94,7 @@ class RideEstimate(BaseModel):
     high_usd: int
     duration_min: int
     late_night: bool
+    long_transfer: bool = False  # far from the airport; a shuttle bus is often the practical choice
     destination: str = ""
     deeplink: str
 
@@ -105,9 +106,10 @@ class RideEstimate(BaseModel):
     def summary(self) -> str:
         """One line for the model."""
         night = ", late-night pricing likely" if self.late_night else ""
+        far = ", long transfer: an airport shuttle bus is usually much cheaper" if self.long_transfer else ""
         return (
             f"{self.vehicle} from {self.from_airport}: about ${self.low_usd}-{self.high_usd}, "
-            f"~{self.duration_min} min{night}"
+            f"~{self.duration_min} min{night}{far}"
         )
 
 
@@ -118,7 +120,8 @@ class TripParams(BaseModel):
     date_to: date
     origins: list[str] = ["ICN"]
     destinations: list[str] = ["JFK", "EWR"]
-    move_in_at: datetime
+    move_in_at: datetime  # in the campus time zone
+    school: str = "NYU"  # key in app.schools.SCHOOLS
     school_address: str
     large_suitcases: int = Field(default=2, ge=0)
     buffer_min: int = Field(default=90, ge=0)

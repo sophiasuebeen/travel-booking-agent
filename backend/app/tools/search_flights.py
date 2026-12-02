@@ -8,15 +8,12 @@ from typing import Callable
 from zoneinfo import ZoneInfo
 
 from app.airlines import operated_by
+from app.airports import AIRPORT_TZ
 from app.models import FlightOption, RankedFlight, TripParams
 from app.providers.serpapi import fetch_flights
+from app.schools import get_school
 from app.tools.estimate_ride import estimate_ride
 
-AIRPORT_TZ = {
-    "ICN": "Asia/Seoul",
-    "JFK": "America/New_York",
-    "EWR": "America/New_York",
-}
 
 # Before the hotel search we don't know real prices, so we assume a nightly
 # rate near school. Assumption; replace with hotel search results later.
@@ -91,6 +88,7 @@ def rank_all(
     max_layover_hours: float | None = DEFAULT_MAX_LAYOVER_HOURS,
 ) -> list[RankedFlight]:
     """Every flight that makes move-in, sorted by total cost (flight + hotel + ride)."""
+    school = get_school(trip.school)
     ranked: list[RankedFlight] = []
     for f in flights:
         if f.destination not in trip.destinations:
@@ -106,7 +104,14 @@ def rank_all(
             continue
 
         leave_airport_at = f.arrives_at + timedelta(minutes=trip.buffer_min)
-        ride = estimate_ride(f.destination, trip.school_address, leave_airport_at, trip.large_suitcases)
+        ride = estimate_ride(
+            f.destination,
+            trip.school_address,
+            leave_airport_at,
+            trip.large_suitcases,
+            to=(school.lat, school.lng),
+            area=school.ride_area,
+        )
         if leave_airport_at + timedelta(minutes=ride.duration_min) > trip.move_in_at:
             continue  # misses move-in
 
@@ -220,19 +225,41 @@ def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight], direct
         if r is not cheapest_ticket:
             ticket_diff = r.flight.price_usd - cheapest_ticket.flight.price_usd
             total_diff = cheapest_ticket.total_usd - r.total_usd
-            fewer = cheapest_ticket.hotel_nights - r.hotel_nights
             if ticket_diff > 0 and total_diff > 0:
+                # Say where the saving comes from: fewer hotel nights, a cheaper airport ride, or both.
+                why, why_ko = _savings_breakdown(cheapest_ticket, r)
                 notes.append(
-                    f"ticket ${ticket_diff:.0f} more than the cheapest fare but ${total_diff:.0f} "
-                    f"less overall ({fewer} fewer hotel night(s))"
+                    f"ticket ${ticket_diff:.0f} more than the cheapest fare but ${total_diff:.0f} less overall"
+                    + (f" ({why})" if why else "")
                 )
-                notes_ko.append(f"최저가 항공권보다 ${ticket_diff:.0f} 비싸지만 호텔 {fewer}박이 줄어 총 ${total_diff:.0f} 절약")
+                notes_ko.append(
+                    f"최저가 항공권보다 ${ticket_diff:.0f} 비싸지만 "
+                    + (f"{why_ko}로 " if why_ko else "")
+                    + f"총 ${total_diff:.0f} 절약"
+                )
         if r.flight.is_direct and not any(n.startswith("nonstop") for n in notes):
             notes.append("direct")
             notes_ko.append("직항")
         text = "; ".join(notes)
         r.reason = f"{text[0].upper()}{text[1:]}." if text else ""
         r.reason_ko = " · ".join(notes_ko)
+
+
+MIN_RIDE_SAVING_USD = 10  # smaller differences are noise in a range estimate
+
+
+def _savings_breakdown(cheapest: RankedFlight, r: RankedFlight) -> tuple[str, str]:
+    """Which costs are lower than with the cheapest ticket, in English and Korean."""
+    en, ko = [], []
+    fewer_nights = cheapest.hotel_nights - r.hotel_nights
+    if fewer_nights > 0:
+        en.append(f"{fewer_nights} fewer hotel night(s)")
+        ko.append(f"호텔 {fewer_nights}박 감소")
+    ride_saving = cheapest.ride_mid_usd - r.ride_mid_usd
+    if ride_saving >= MIN_RIDE_SAVING_USD:
+        en.append(f"${ride_saving:.0f} cheaper airport ride")
+        ko.append(f"공항 이동비 ${ride_saving:.0f} 감소")
+    return ", ".join(en), "·".join(ko)
 
 
 def search_flights(trip: TripParams, *, fetch: Fetcher = fetch_flights, **filters) -> list[RankedFlight]:

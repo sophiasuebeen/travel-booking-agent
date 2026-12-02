@@ -32,6 +32,9 @@ export function RideCard(props: { ride: Ride }) {
           {usd(r.low_usd)}–{usd(r.high_usd)}
         </span>
       </div>
+      {r.long_transfer && (
+        <p className="airline">학교까지 먼 거리예요. 공항 셔틀버스가 보통 훨씬 저렴해요.</p>
+      )}
       <p className="reason">실시간 요금이 아닌 추정 범위예요.</p>
     </div>
   )

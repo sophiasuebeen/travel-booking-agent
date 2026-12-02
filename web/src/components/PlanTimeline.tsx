@@ -1,9 +1,9 @@
-import { nyTime, usd, type Plan } from '../api'
+import { localTime, usd, type Plan } from '../api'
 
 export function PlanTimeline(props: { plan: Plan }) {
   const { flight: f, hotel, ride, total_usd } = props.plan
   const steps = [
-    { title: `${f.destination} 도착`, detail: `${f.airline} ${f.flight_number}`, when: nyTime(f.arrives_at) },
+    { title: `${f.destination} 도착`, detail: `${f.airline} ${f.flight_number}`, when: `${localTime(f.arrives_at)} 현지 시각` },
     {
       title: `${ride.vehicle}로 이동`,
       detail: `${hotel ? hotel.name : '학교'}까지 · ${usd(ride.low_usd)}–${usd(ride.high_usd)}`,

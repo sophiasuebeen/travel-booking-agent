@@ -20,9 +20,16 @@ const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime())
 
 export type TripFormValue = { display: string; payload: string }
 
+const matches = (s: School, q: string) => {
+  const query = q.trim().toLowerCase()
+  if (!query) return true
+  return [s.key, s.name, ...s.aliases].some((x) => x.toLowerCase().includes(query))
+}
+
 export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue) => void }) {
   const [schools, setSchools] = useState<School[]>([])
   const [school, setSchool] = useState<School | null>(null)
+  const [schoolQuery, setSchoolQuery] = useState('')
   const [moveIn, setMoveIn] = useState<Date | undefined>()
   const [moveInTime, setMoveInTime] = useState('10:00')
   const [range, setRange] = useState<DateRange | undefined>()
@@ -84,8 +91,18 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
       <fieldset className="card">
         <legend className="step">1 · 학교</legend>
         {schools.length === 0 && <p className="muted">학교 목록을 불러오는 중…</p>}
+        <label className="visually-hidden" htmlFor="school-search">
+          학교 검색
+        </label>
+        <input
+          id="school-search"
+          className="search"
+          placeholder="학교 이름 검색 (예: UCLA, 버클리)"
+          value={schoolQuery}
+          onChange={(e) => setSchoolQuery(e.target.value)}
+        />
         <div className="school-list">
-          {schools.map((s) => (
+          {schools.filter((s) => matches(s, schoolQuery)).map((s) => (
             <button
               key={s.key}
               type="button"
@@ -101,7 +118,7 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
             </button>
           ))}
         </div>
-        <p className="muted">지금은 NYU만 지원해요.</p>
+        <p className="muted">한국 유학생이 많은 미국 학교 {schools.length}곳을 지원해요.</p>
       </fieldset>
 
       <fieldset className="card">

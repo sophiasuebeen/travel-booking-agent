@@ -261,3 +261,23 @@ def test_preferred_options_with_real_fixtures():
         preferred_airlines=["Korean Air", "Air Premia"],
     )
     assert {r.flight.airline for r in preferred} == {"Korean Air", "Air Premia"}
+
+
+def test_saving_from_a_cheaper_ride_is_explained_as_a_ride_saving():
+    """Purdue: landing at IND is pricier than ORD but the drive to campus is far cheaper."""
+    from app.schools import SCHOOLS
+
+    purdue = SCHOOLS["PURDUE"]
+    eastern = ZoneInfo(purdue.tz)
+    t = TripParams(
+        date_from=date(2027, 1, 14), date_to=date(2027, 1, 16),
+        move_in_at=datetime(2027, 1, 17, 14, 0, tzinfo=eastern),
+        school="PURDUE", destinations=["IND", "ORD"], school_address=purdue.address,
+    )
+    arrival = datetime(2027, 1, 15, 22, 0, tzinfo=eastern)
+    ind = flight(arrival, price=1000, dest="IND", number="KE 1")
+    ord_ = flight(arrival, price=950, dest="ORD", number="UA 1")
+    top = rank_flights([ind, ord_], t)
+    assert top[0].flight.destination == "IND"
+    assert "cheaper airport ride" in top[0].reason and "hotel night" not in top[0].reason
+    assert "공항 이동비" in top[0].reason_ko and "호텔" not in top[0].reason_ko

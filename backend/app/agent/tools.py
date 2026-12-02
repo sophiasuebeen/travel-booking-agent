@@ -53,7 +53,7 @@ def set_trip_details(
         move_in_date: Dorm move-in date, YYYY-MM-DD.
         move_in_time: Earliest move-in time in New York, HH:MM (24h).
         large_suitcases: Number of large checked suitcases.
-        school: School code. Only "NYU" is supported.
+        school: School name or code as the user said it (e.g. "NYU", "컬럼비아", "UC Berkeley").
         date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD. Leave empty unless the user
             asked for specific dates; the default is the 7 days up to move-in.
         date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. Leave empty unless the user asked.
@@ -94,6 +94,8 @@ def set_trip_details(
         date_from=start,
         date_to=end,
         move_in_at=move_in_at,
+        school=sch.key,
+        destinations=list(sch.airports),
         school_address=sch.address,
         large_suitcases=large_suitcases,
     )
@@ -210,8 +212,14 @@ def choose_flight(option_number: int, tool_context: ToolContext) -> dict:
     f = chosen.flight
     school = tool_context.state[S.TRIP]["school"]
     hotels = search_hotels(check_in_date(f.arrives_at, trip.move_in_at), trip.move_in_at.date(), school)
+    sch = get_school(school)
     ride = estimate_ride(
-        f.destination, trip.school_address, f.arrives_at + timedelta(minutes=trip.buffer_min), trip.large_suitcases
+        f.destination,
+        trip.school_address,
+        f.arrives_at + timedelta(minutes=trip.buffer_min),
+        trip.large_suitcases,
+        to=(sch.lat, sch.lng),
+        area=sch.ride_area,
     )
 
     tool_context.state[S.SELECTED_FLIGHT] = chosen.model_dump(mode="json")

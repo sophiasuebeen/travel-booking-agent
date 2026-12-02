@@ -1,6 +1,6 @@
 # arrival
 
-An AI agent that plans an international student's arrival in New York around their **dorm move-in date**: flight, hotel nights before move-in, and the airport ride, compared by **total cost** instead of ticket price.
+An AI agent that plans an international student's arrival at a US campus around their **dorm move-in date**: flight, hotel nights before move-in, and the airport ride, compared by **total cost** instead of ticket price.
 
 > A ticket that is $510 more can be $102 cheaper overall if it lands the morning of move-in and you skip five hotel nights. Flight search sites don't show that; this agent does.
 
@@ -8,7 +8,7 @@ An AI agent that plans an international student's arrival in New York around the
 
 ## The problem
 
-Students flying Seoul → New York plan around dates the school sets: move-in day, move-in hours, storage pickup. Flight sites optimize the ticket, not the gap between landing and move-in. Students end up stitching together flights, hotels and rides by hand.
+Students flying Seoul → the US plan around dates the school sets: move-in day, move-in hours, storage pickup. Flight sites optimize the ticket, not the gap between landing and move-in. Students end up stitching together flights, hotels and rides by hand.
 
 ## What it does
 
@@ -48,12 +48,12 @@ More in [docs/decisions.md](docs/decisions.md).
 | Layer | Choice |
 |---|---|
 | Agent | Google ADK (`LlmAgent`, `Runner`, `DatabaseSessionService`) |
-| Model | Gemini 3.8 Flash on Vertex AI (`global`), low thinking, 20s timeout with retry |
+| Model | Gemini 3.5 Flash on Vertex AI (`global`), low thinking, 20s timeout with retry, Flash-Lite as backup |
 | API | FastAPI |
 | Data | PostgreSQL + SQLAlchemy 2 + Alembic, Redis |
 | Web | React + TypeScript (Vite) |
 | Deploy | One Docker image on a GCP Compute Engine VM with docker compose; service account for Vertex AI |
-| Tests | pytest (97 tests): tools, ranking, agent tools without an LLM, cache, DB, API |
+| Tests | pytest (118 tests): tools, ranking, agent tools without an LLM, cache, DB, API |
 
 ## Run locally
 
@@ -90,6 +90,6 @@ The VM's service account has only `roles/aiplatform.user`, so there is no Google
 
 ## Limits and next steps
 
-- New York (NYU) and Seoul departures only; ride prices are formula estimates, not live quotes.
+- 11 campuses (NYU, Columbia, BU, Harvard, MIT, UCLA, USC, UC Berkeley, UW, UIUC, Purdue) and Seoul departures; adding a school is a data entry in `app/schools.py`. Ride prices are formula estimates, not live quotes.
 - Ranking is cost-first; comfort is handled by the nonstop budget, preferred airlines and a 6-hour layover cap rather than a learned preference.
 - Next: departure trip (move-out), more schools, HTTPS and accounts instead of a shared code, and porting the agent to on-device Apple Foundation Models (the tools already return short, small-context results).

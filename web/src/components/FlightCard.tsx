@@ -1,4 +1,4 @@
-import { nyTime, seoulTime, usd, type RankedFlight } from '../api'
+import { localTime, usd, type RankedFlight } from '../api'
 
 export function FlightCard(props: { option: RankedFlight; number: number; onPick: () => void }) {
   const { flight: f, hotel_nights, total_usd, reason, reason_ko } = props.option
@@ -16,13 +16,13 @@ export function FlightCard(props: { option: RankedFlight; number: number; onPick
       </div>
       <div className="route">
         <div>
-          <div className="time">{seoulTime(f.departs_at)}</div>
-          <div className="muted">{f.origin} 출발 (서울)</div>
+          <div className="time">{localTime(f.departs_at)}</div>
+          <div className="muted">{f.origin} 출발 (한국 시각)</div>
         </div>
         <div className="route-line" aria-hidden />
         <div>
-          <div className="time">{nyTime(f.arrives_at)}</div>
-          <div className="muted">{f.destination} 도착 (뉴욕)</div>
+          <div className="time">{localTime(f.arrives_at)}</div>
+          <div className="muted">{f.destination} 도착 (현지 시각)</div>
         </div>
       </div>
       <div className="muted">{stops}</div>

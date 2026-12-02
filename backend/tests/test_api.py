@@ -115,6 +115,17 @@ def test_access_code_is_required_when_set(client, monkeypatch):
 
 def test_schools_and_departure_range(client):
     schools = client.get("/api/schools").json()
-    assert [s["key"] for s in schools] == ["NYU"]
+    keys = [s["key"] for s in schools]
+    assert len(keys) == 11 and keys[0] == "NYU" and "PURDUE" in keys
     r = client.get("/api/departure-range", params={"move_in": "2030-01-18"}).json()
     assert r == {"date_from": "2030-01-12", "date_to": "2030-01-18", "max_days": 7}
+
+
+def test_agent_failure_returns_503_not_500(client):
+    async def run_async(**kwargs):
+        raise RuntimeError("504 DEADLINE_EXCEEDED")
+        yield  # pragma: no cover
+
+    client.app.state.runner = SimpleNamespace(run_async=run_async)
+    res = client.post("/api/chat", json={"message": "hi"})
+    assert res.status_code == 503

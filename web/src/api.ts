@@ -38,6 +38,7 @@ export type Ride = {
   mid_usd: number
   duration_min: number
   late_night: boolean
+  long_transfer: boolean
   destination: string
   deeplink: string
 }
@@ -62,7 +63,14 @@ export type ChatResponse = {
   plan_id: string | null
 }
 
-export type School = { key: string; name: string; address: string; logo_url: string | null }
+export type School = {
+  key: string
+  name: string
+  address: string
+  airports: string[]
+  aliases: string[]
+  logo_url: string | null
+}
 
 export async function fetchSchools(): Promise<School[]> {
   const res = await fetch('/api/schools')
@@ -79,6 +87,7 @@ export async function fetchDepartureRange(
 }
 
 export class AccessCodeError extends Error {}
+export class BusyError extends Error {}
 
 const CODE_KEY = 'arrival-access-code'
 
@@ -105,23 +114,21 @@ export async function sendChat(message: string, sessionId: string | null, access
     body: JSON.stringify({ message, session_id: sessionId }),
   })
   if (res.status === 401) throw new AccessCodeError('access code required')
+  if (res.status === 503) throw new BusyError('assistant busy')
   if (!res.ok) throw new Error(`chat failed: ${res.status}`)
   return res.json()
 }
 
-const fmt = (timeZone: string) =>
-  new Intl.DateTimeFormat('ko-KR', {
-    timeZone,
-    month: 'numeric',
-    day: 'numeric',
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+// Show the wall-clock time written in the ISO string (the airport's local time).
+// Converting through Date would show it in the browser's time zone instead.
+export const localTime = (iso: string) => {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!m) return iso
+  const [, y, mo, d, h, mi] = m
+  const weekday = '일월화수목금토'[new Date(Date.UTC(+y, +mo - 1, +d)).getUTCDay()]
+  return `${+mo}/${+d}(${weekday}) ${h}:${mi}`
+}
 
-export const seoulTime = (iso: string) => fmt('Asia/Seoul').format(new Date(iso))
-export const nyTime = (iso: string) => fmt('America/New_York').format(new Date(iso))
 // Round half to even, like Python's f"{x:.0f}", so cards match the numbers the agent says.
 const roundHalfEven = (n: number) => {
   const floor = Math.floor(n)

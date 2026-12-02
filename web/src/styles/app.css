@@ -360,7 +360,21 @@ button.card:focus-visible {
   display: block;
 }
 
+.search {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
 .school-list {
+  max-height: 280px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;

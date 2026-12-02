@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AccessCodeError, saveAccessCode, savedAccessCode, sendChat, type ChatResponse } from './api'
+import { AccessCodeError, BusyError, saveAccessCode, savedAccessCode, sendChat, type ChatResponse } from './api'
 import { ChatPanel, type Message } from './components/ChatPanel'
 import { FlightCard } from './components/FlightCard'
 import { HotelCard, RideCard } from './components/HotelCard'
@@ -9,7 +9,7 @@ import { TripForm, type TripFormValue } from './components/TripForm'
 const GREETING: Message = {
   role: 'agent',
   text:
-    '안녕하세요! 학교 입주일에 맞춰 뉴욕 도착 일정을 짜 드릴게요.\n' +
+    '안녕하세요! 학교 입주일에 맞춰 미국 도착 일정을 짜 드릴게요.\n' +
     '오른쪽에서 입주일을 고르거나, 여기에 "1월 18일 입주, 캐리어 2개"처럼 말해 주세요.',
 }
 
@@ -37,6 +37,8 @@ export default function App() {
       if (e instanceof AccessCodeError) {
         setPending(payload)
         setNeedCode(true)
+      } else if (e instanceof BusyError) {
+        setMessages((m) => [...m, { role: 'agent', text: 'AI가 잠시 바빠요. 같은 메시지를 한 번 더 보내 주세요.' }])
       } else {
         setMessages((m) => [...m, { role: 'agent', text: '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }])
       }
@@ -62,7 +64,7 @@ export default function App() {
     <div className="page">
       <header className="nav">
         <span className="wordmark">arrival</span>
-        <span className="muted">유학생 입국 일정 플래너 · ICN → NYC</span>
+        <span className="muted">유학생 입국 일정 플래너 · 인천 → 미국 캠퍼스</span>
       </header>
       {needCode && <AccessCodeForm onSubmit={submitCode} />}
       <main className="layout">

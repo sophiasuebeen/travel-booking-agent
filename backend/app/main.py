@@ -100,13 +100,18 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
 
     message = types.Content(role="user", parts=[types.Part(text=body.message)])
     reply = []
-    async for event in runner.run_async(
-        user_id=USER_ID, session_id=session.id, new_message=message, state_delta={CLIENT: "web"}
-    ):
-        for call in event.get_function_calls():
-            log.info("session=%s tool=%s args=%s", session.id, call.name, dict(call.args or {}))
-        if event.is_final_response() and event.content and event.content.parts:
-            reply.append("".join(p.text or "" for p in event.content.parts))
+    try:
+        async for event in runner.run_async(
+            user_id=USER_ID, session_id=session.id, new_message=message, state_delta={CLIENT: "web"}
+        ):
+            for call in event.get_function_calls():
+                log.info("session=%s tool=%s args=%s", session.id, call.name, dict(call.args or {}))
+            if event.is_final_response() and event.content and event.content.parts:
+                reply.append("".join(p.text or "" for p in event.content.parts))
+    except Exception:
+        # Both models failed (or something else broke). Keep the session; the user can resend.
+        log.exception("session=%s agent turn failed", session.id)
+        raise HTTPException(status_code=503, detail="The assistant is busy. Please try again.")
 
     # Re-read the session to get the state the tools wrote this turn.
     state = (await sessions.get_session(app_name=APP_NAME, user_id=USER_ID, session_id=session.id)).state
@@ -126,7 +131,14 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
 def list_schools() -> list[dict]:
     """Schools the form can offer. Only ones we actually support."""
     return [
-        {"key": s.key, "name": s.name, "address": s.address, "logo_url": s.logo_url}
+        {
+            "key": s.key,
+            "name": s.name,
+            "address": s.address,
+            "airports": list(s.airports),
+            "aliases": list(s.aliases),
+            "logo_url": s.logo_url,
+        }
         for s in SCHOOLS.values()
     ]
 

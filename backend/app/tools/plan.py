@@ -19,12 +19,16 @@ def typical_nightly_rate(hotels: list[HotelOption], fallback: float) -> float:
 
 
 def itinerary(plan: ArrivalPlan, move_in_at: datetime, buffer_min: int) -> list[str]:
-    """Timeline lines in New York time, ending with the cost breakdown."""
-    tz = move_in_at.tzinfo
+    """Timeline lines, ending with the cost breakdown.
+
+    Airport times are in the airport's local time and campus times in the
+    campus time zone; they differ for e.g. Purdue (lands in Chicago).
+    """
+    campus_tz = move_in_at.tzinfo
     f, ride, hotel = plan.flight, plan.ride, plan.hotel
-    land = f.arrives_at.astimezone(tz)
+    land = f.arrives_at  # already in the arrival airport's local time
     leave = land + timedelta(minutes=buffer_min)
-    arrive_city = leave + timedelta(minutes=ride.duration_min)
+    arrive_city = (leave + timedelta(minutes=ride.duration_min)).astimezone(campus_tz)
 
     lines = [
         f"{land:%a %m/%d %H:%M} Land at {f.destination} ({f.airline} {f.flight_number})",

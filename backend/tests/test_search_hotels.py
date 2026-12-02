@@ -98,7 +98,7 @@ def test_rejects_check_out_before_check_in():
 
 def test_rejects_unknown_school():
     with pytest.raises(ValueError, match="unsupported school"):
-        search_hotels(date(2027, 1, 16), date(2027, 1, 18), near="MIT", fetch=fake_fetch())
+        search_hotels(date(2027, 1, 16), date(2027, 1, 18), near="Stanford", fetch=fake_fetch())
 
 
 def test_no_results_returns_empty_list():

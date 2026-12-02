@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
 from google.genai import types
 
+from app.agent.fallback import use_fallback_model
+from app.schools import SCHOOLS
 from app.agent.tools import choose_flight, confirm_plan, find_flights, set_trip_details
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -29,14 +31,16 @@ to pick a card or say its number.
 def instruction(ctx=None) -> str:
     """Built per turn so the model always knows today's date (otherwise it guesses past years)."""
     today = datetime.now(ZoneInfo("Asia/Seoul")).date()
-    text = INSTRUCTION_TEMPLATE.replace("{today}", f"{today:%A, %Y-%m-%d}")
+    schools = ", ".join(f"{s.name} ({s.key}, airports {'/'.join(s.airports)})" for s in SCHOOLS.values())
+    text = INSTRUCTION_TEMPLATE.replace("{today}", f"{today:%A, %Y-%m-%d}").replace("{schools}", schools)
     if ctx is not None and ctx.state.get(CLIENT) == "web":
         text += WEB_CLIENT_NOTE
     return text
 
 
-# Flash-lite by default: on the free tier the larger Flash models often return 503 under load.
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# gemini-3.5-flash: steady ~3s per call on Vertex. 3.8-flash was better at times but
+# hung until a 504 under load. Failed calls fall back to a smaller model (fallback.py).
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")
 # The agent mostly relays tool results, so deep reasoning isn't needed. LOW cut a
 # typical call from ~7s to ~2s on gemini-3.8-flash. Set GEMINI_THINKING=default to skip.
 THINKING = os.environ.get("GEMINI_THINKING", "LOW")
@@ -51,9 +55,10 @@ HTTP_OPTIONS = types.HttpOptions(
 root_agent = LlmAgent(
     name="arrival",
     model=MODEL,
-    description="Plans a student's arrival in New York around their dorm move-in date.",
+    description="Plans a student's arrival at a US campus around their dorm move-in date.",
     instruction=instruction,
     tools=[set_trip_details, find_flights, choose_flight, confirm_plan],
+    on_model_error_callback=use_fallback_model,
     generate_content_config=types.GenerateContentConfig(
         http_options=HTTP_OPTIONS,
         thinking_config=None if THINKING == "default" else types.ThinkingConfig(thinking_level=THINKING),
