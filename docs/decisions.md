@@ -13,7 +13,7 @@ One line per decision: what we chose and why.
 - **Preferred airlines get their own options.** Korean students often pay more to fly Korean Air or Air Premia. The agent asks once; we keep the cost-ranked top 3 and add the best flight of each preferred airline with its extra cost versus option 1, instead of re-ranking. Airline names are matched in code ("대한항공" = "KE" = "Korean Air").
 - **Nonstop budget changes the order, never the price shown.** The agent asks how much more the student would pay for nonstop. Connecting flights are ranked by `score = total + that budget`, but every option still shows its real total, and option 1's reason says how much more it costs than the cheapest one.
 - **Layovers over 6 hours are hidden by default.** The cheapest-total flight in real data had a 15h38m layover; the user can relax the cap.
-- **Default model is Gemini Flash-Lite.** Larger Flash models returned 503 under load on the free tier; the model is set by `GEMINI_MODEL`.
+- **Gemini on Vertex AI, `global` location.** We moved from an AI Studio key to Vertex AI: no API key to manage (ADC locally, a service account on the VM), and Flash models answer reliably where the free AI Studio tier returned 503. Newer Gemini models are only served from `global`. The code default stays Flash-Lite for AI Studio users; `.env` sets `gemini-3.8-flash`.
 
 ## Data and storage
 
