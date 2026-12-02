@@ -10,6 +10,7 @@ One line per decision: what we chose and why.
 - **Tools don't depend on ADK.** ADK code stays in `app/agent/`; tools can be tested without an LLM.
 - **Four stage tools for the agent.** `set_trip_details -> find_flights -> choose_flight -> confirm_plan`. Each validates its input, refuses to run out of order and returns errors as messages the model can explain to the user.
 - **Hotel nights are priced from a real search.** Before a flight is picked, hotel nights are priced at the median rate for the night before move-in. Candidates have different night counts, so a made-up rate could flip the ranking.
+- **Preferred airlines get their own options.** Korean students often pay more to fly Korean Air or Air Premia. The agent asks once; we keep the cost-ranked top 3 and add the best flight of each preferred airline with its extra cost versus option 1, instead of re-ranking. Airline names are matched in code ("대한항공" = "KE" = "Korean Air").
 - **Layovers over 6 hours are hidden by default.** The cheapest-total flight in real data had a 15h38m layover; the user can relax the cap.
 - **Default model is Gemini Flash-Lite.** Larger Flash models returned 503 under load on the free tier; the model is set by `GEMINI_MODEL`.
 

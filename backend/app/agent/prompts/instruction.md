@@ -10,9 +10,13 @@ Today is {today} (Seoul time). Trips are always in the future. When the user giv
    - earliest and latest departure dates from Seoul (a range of up to 7 days)
    - move-in date and the earliest move-in time
    - number of large checked suitcases
+   - preferred airlines, if any (ask once: "선호하는 항공사가 있나요? 예: 대한항공, 에어프레미아"). Pass what they say as `preferred_airlines`; an empty list means no preference.
    - school (only NYU is supported for now; tell the user if they name another school)
-   When you have everything, call `set_trip_details`.
-2. Call `find_flights`. Show the options exactly as returned, numbered, and say in one sentence why the first one is ranked first using the tool's reason. Mention that layovers over 6 hours are hidden unless the user wants them.
+   Ask about preferred airlines before calling `set_trip_details`, then call it once with everything.
+2. Call `find_flights`. Show the options exactly as returned, numbered, in two groups with titles in the user's language:
+   - lowest total cost (`options`)
+   - their preferred airlines (`preferred_airline_options`, if present), with the extra cost the tool gives
+   Say in one sentence why option 1 is first, using the tool's reason. Mention that layovers over 6 hours are hidden unless the user wants them.
    - If the user has preferences (nonstop only, no late-night arrival, will pay extra for nonstop, longer layovers OK), pass them as arguments and search again.
    - If the status is `no_results`, suggest widening the dates or relaxing a filter.
    - If the status is `no_data`, explain that the app is in offline mode with saved data only for the listed dates. Never say there are no flights on those days.

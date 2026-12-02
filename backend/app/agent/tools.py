@@ -10,12 +10,13 @@ from google.adk.tools import ToolContext
 
 from app.agent import state as S
 from app.agent.persistence import save_plan, save_trip
+from app.airlines import canonical
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
 from app.providers.serpapi import available_flight_dates, offline_only
 from app.schools import get_school
 from app.tools.estimate_ride import estimate_ride
 from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
-from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flights
+from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flight_options
 from app.tools.search_hotels import search_hotels
 
 MAX_RANGE_DAYS = 7
@@ -43,6 +44,7 @@ def set_trip_details(
     large_suitcases: int,
     tool_context: ToolContext,
     school: str = "NYU",
+    preferred_airlines: list[str] | None = None,
 ) -> dict:
     """Save the student's trip details. Call this once you know all of them.
 
@@ -53,6 +55,8 @@ def set_trip_details(
         move_in_time: Earliest move-in time in New York, HH:MM (24h).
         large_suitcases: Number of large checked suitcases.
         school: School code. Only "NYU" is supported.
+        preferred_airlines: Airlines the student prefers even if pricier, as they said them
+            (e.g. ["대한항공", "Air Premia"]). Empty if no preference.
     """
     try:
         sch = get_school(school)
@@ -78,10 +82,23 @@ def set_trip_details(
         school_address=sch.address,
         large_suitcases=large_suitcases,
     )
-    tool_context.state[S.TRIP] = {**trip.model_dump(mode="json"), "school": sch.key}
+    known = [c for c in (canonical(a) for a in preferred_airlines or []) if c]
+    unknown = [a for a in preferred_airlines or [] if canonical(a) is None]
+    tool_context.state[S.TRIP] = {
+        **trip.model_dump(mode="json"),
+        "school": sch.key,
+        "preferred_airlines": list(dict.fromkeys(known)),
+    }
     tool_context.state[S.STAGE] = "choosing_flight"
     save_trip(tool_context.session.id, sch.key, trip)
-    return {"status": "ok", "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}"}
+    result = {
+        "status": "ok",
+        "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}",
+        "preferred_airlines": known,
+    }
+    if unknown:
+        result["unrecognized_airlines"] = unknown
+    return result
 
 
 def find_flights(
@@ -109,15 +126,17 @@ def find_flights(
     eve_hotels = search_hotels(move_day - timedelta(days=1), move_day, school)
     nightly = typical_nightly_rate(eve_hotels, DEFAULT_NIGHTLY_HOTEL_USD)
 
-    ranked = search_flights(
+    ranked, preferred = search_flight_options(
         trip,
+        preferred_airlines=tool_context.state[S.TRIP].get("preferred_airlines"),
         nightly_hotel_usd=nightly,
         direct_only=direct_only,
         max_layover_hours=max_layover_hours,
         latest_arrival_hour=None if latest_arrival_hour >= 24 else latest_arrival_hour,
         direct_premium_usd=direct_premium_usd,
     )
-    tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked]
+    # One numbered list: top picks first, then preferred-airline picks.
+    tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked + preferred]
     if not ranked and offline_only():
         saved = available_flight_dates()
         in_range = [d for d in saved if trip.date_from <= d <= trip.date_to]
@@ -136,18 +155,22 @@ def find_flights(
             "status": "no_results",
             "message": "No flight makes move-in with these filters. Suggest widening dates or relaxing filters.",
         }
-    return {
+    result = {
         "status": "ok",
         "hotel_nightly_estimate_usd": nightly,
         "options": [f"{i}. {r.summary()}" for i, r in enumerate(ranked, start=1)],
     }
+    if preferred:
+        start = len(ranked) + 1
+        result["preferred_airline_options"] = [f"{i}. {r.summary()}" for i, r in enumerate(preferred, start=start)]
+    return result
 
 
 def choose_flight(option_number: int, tool_context: ToolContext) -> dict:
     """Pick one of the flights from find_flights, then get hotel options and the ride estimate.
 
     Args:
-        option_number: The number shown next to the flight (1-3).
+        option_number: The number shown next to the flight (1-6).
     """
     trip = _trip(tool_context)
     options = tool_context.state.get(S.FLIGHT_OPTIONS) or []

@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable
 from zoneinfo import ZoneInfo
 
+from app.airlines import operated_by
 from app.models import FlightOption, RankedFlight, TripParams
 from app.providers.serpapi import fetch_flights
 from app.tools.estimate_ride import estimate_ride
@@ -23,6 +24,7 @@ DEFAULT_NIGHTLY_HOTEL_USD = 200.0
 # Arriving before this hour means you need a bed for the previous night.
 EARLY_MORNING_HOUR = 5
 MAX_CANDIDATES = 3
+MAX_PREFERRED = 3  # one per preferred airline, shown after the top picks
 # Default cap on a single layover. The agent can ask the user and change it.
 DEFAULT_MAX_LAYOVER_HOURS = 6.0
 
@@ -78,7 +80,7 @@ def hotel_nights(arrives_at: datetime, move_in_at: datetime) -> int:
     return max(0, (move_in_at.date() - arrival_day).days)
 
 
-def rank_flights(
+def rank_all(
     flights: list[FlightOption],
     trip: TripParams,
     *,
@@ -88,7 +90,7 @@ def rank_flights(
     latest_arrival_hour: int | None = None,
     max_layover_hours: float | None = DEFAULT_MAX_LAYOVER_HOURS,
 ) -> list[RankedFlight]:
-    """Filter flights that make move-in, then rank by total cost (flight + hotel + ride)."""
+    """Every flight that makes move-in, sorted by total cost (flight + hotel + ride)."""
     ranked: list[RankedFlight] = []
     for f in flights:
         if f.destination not in trip.destinations:
@@ -123,9 +125,71 @@ def rank_flights(
         )
 
     ranked.sort(key=lambda r: (r.total_usd, r.flight.arrives_at - r.flight.departs_at))
+    return ranked
+
+
+def rank_flights(flights: list[FlightOption], trip: TripParams, **filters) -> list[RankedFlight]:
+    """Top 3 by total cost, each with a one-line reason."""
+    ranked = rank_all(flights, trip, **filters)
     top = ranked[:MAX_CANDIDATES]
     _add_reasons(top, ranked)
     return top
+
+
+def preferred_picks(
+    ranked: list[RankedFlight], top: list[RankedFlight], preferred: list[str]
+) -> list[RankedFlight]:
+    """Best flight of each preferred airline that isn't already in the top picks, cheapest first.
+
+    Students often pay more to fly a Korean airline; we show that option and
+    what it costs compared with option 1, instead of hiding it.
+    """
+    picks: list[RankedFlight] = []
+    for r in top:
+        if operated_by(r.flight, preferred):
+            r.reason = f"{r.reason} Preferred airline.".strip()
+    for airline in preferred:
+        if any(operated_by(r.flight, [airline]) for r in top):
+            continue  # already visible
+        best = next((r for r in ranked if operated_by(r.flight, [airline]) and r not in picks), None)
+        if best is None:
+            continue
+        diff = best.total_usd - top[0].total_usd
+        notes = [f"Preferred airline; ${diff:.0f} more in total than option 1"]
+        if best.flight.is_direct:
+            notes.append("direct")
+        best.reason = "; ".join(notes) + "."
+        picks.append(best)
+    picks.sort(key=lambda r: r.total_usd)
+    return picks[:MAX_PREFERRED]
+
+
+def collect_flights(trip: TripParams, fetch: Fetcher = fetch_flights) -> list[FlightOption]:
+    """Fetch and parse every day in the trip's departure range."""
+    flights: list[FlightOption] = []
+    day = trip.date_from
+    while day <= trip.date_to:
+        for origin in trip.origins:
+            raw = fetch(origin, trip.destinations, day)
+            if raw:
+                flights.extend(parse_flights(raw))
+        day += timedelta(days=1)
+    return flights
+
+
+def search_flight_options(
+    trip: TripParams,
+    *,
+    fetch: Fetcher = fetch_flights,
+    preferred_airlines: list[str] | None = None,
+    **filters,
+) -> tuple[list[RankedFlight], list[RankedFlight]]:
+    """(top picks by total cost, best options on the student's preferred airlines)."""
+    ranked = rank_all(collect_flights(trip, fetch), trip, **filters)
+    top = ranked[:MAX_CANDIDATES]
+    _add_reasons(top, ranked)
+    preferred = preferred_picks(ranked, top, preferred_airlines) if preferred_airlines and top else []
+    return top, preferred
 
 
 def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight]) -> None:
@@ -149,19 +213,6 @@ def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight]) -> Non
         r.reason = f"{text[0].upper()}{text[1:]}." if text else ""
 
 
-def search_flights(
-    trip: TripParams,
-    *,
-    fetch: Fetcher = fetch_flights,
-    **rank_options,
-) -> list[RankedFlight]:
+def search_flights(trip: TripParams, *, fetch: Fetcher = fetch_flights, **filters) -> list[RankedFlight]:
     """Search every day in the trip's range and return up to 3 ranked candidates."""
-    flights: list[FlightOption] = []
-    day = trip.date_from
-    while day <= trip.date_to:
-        for origin in trip.origins:
-            raw = fetch(origin, trip.destinations, day)
-            if raw:
-                flights.extend(parse_flights(raw))
-        day += timedelta(days=1)
-    return rank_flights(flights, trip, **rank_options)
+    return rank_flights(collect_flights(trip, fetch), trip, **filters)

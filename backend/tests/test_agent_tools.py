@@ -143,3 +143,18 @@ def test_set_trip_twice_updates_the_same_trip(ctx):
     with SessionLocal() as db:
         rows = db.scalars(select(Trip).where(Trip.session_id == ctx.session.id)).all()
         assert len(rows) == 1 and rows[0].large_suitcases == 3
+
+
+def test_preferred_airlines_are_numbered_after_the_top_picks(ctx):
+    result = set_trip(ctx, preferred_airlines=["대한항공", "에어프레미아", "Pan Am"])
+    assert result["preferred_airlines"] == ["Korean Air", "Air Premia"]
+    assert result["unrecognized_airlines"] == ["Pan Am"]
+
+    flights = find_flights(tool_context=ctx)
+    preferred = flights["preferred_airline_options"]
+    assert preferred[0].startswith(f"{len(flights['options']) + 1}. ")
+    assert all("Preferred airline" in line for line in preferred)
+
+    # The user can pick a preferred option by its number.
+    chosen = choose_flight(len(flights["options"]) + 1, tool_context=ctx)
+    assert chosen["status"] == "ok"

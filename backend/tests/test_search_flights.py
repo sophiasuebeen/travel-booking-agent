@@ -6,13 +6,22 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.models import FlightOption, TripParams
-from app.tools.search_flights import hotel_nights, parse_flights, rank_flights, search_flights
+from app.tools.search_flights import (
+    hotel_nights,
+    parse_flights,
+    preferred_picks,
+    rank_all,
+    rank_flights,
+    search_flight_options,
+    search_flights,
+)
 
 NY = ZoneInfo("America/New_York")
 SEOUL = ZoneInfo("Asia/Seoul")
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 MOVE_IN = datetime(2027, 1, 18, 10, 0, tzinfo=NY)
 BUFFER_PLUS_JFK_RIDE = timedelta(minutes=90 + 50)
+AIRLINE_BY_CODE = {"KE": "Korean Air", "YP": "Air Premia", "UA": "United"}
 
 
 def trip(**overrides) -> TripParams:
@@ -27,7 +36,7 @@ def trip(**overrides) -> TripParams:
 
 def flight(arrives_at: datetime, price: float, stops: int = 0, dest: str = "JFK", number="KE 1", layover_min=0):
     return FlightOption(
-        airline="Korean Air",
+        airline=AIRLINE_BY_CODE.get(number.split()[0], "Korean Air"),
         flight_number=number,
         origin="ICN",
         destination=dest,
@@ -191,3 +200,50 @@ def test_search_flights_skips_days_without_data():
 
     assert search_flights(trip(), fetch=fake_fetch) == []
     assert len(calls) == 5  # 1/14 .. 1/18
+
+
+# --- preferred airlines ---
+
+
+def top_and_preferred(flights, preferred):
+    ranked = rank_all(flights, trip())
+    top = ranked[:3]
+    return top, preferred_picks(ranked, top, preferred)
+
+
+def test_preferred_airlines_get_their_own_best_option_with_the_extra_cost():
+    arrival = datetime(2027, 1, 16, 18, 0, tzinfo=NY)
+    cheap = [flight(arrival, price=600 + i, stops=1, number=f"UA {i}") for i in range(3)]
+    ke = flight(arrival, price=900, number="KE 81")
+    ke_pricier = flight(arrival, price=950, number="KE 85")
+    yp = flight(arrival, price=800, number="YP 131")
+
+    top, preferred = top_and_preferred([*cheap, ke, ke_pricier, yp], ["Korean Air", "Air Premia"])
+    assert [r.flight.flight_number for r in top] == ["UA 0", "UA 1", "UA 2"]
+    assert [r.flight.flight_number for r in preferred] == ["YP 131", "KE 81"]  # one per airline, cheapest first
+    assert "$200 more in total than option 1" in preferred[0].reason
+    assert "$300 more in total than option 1" in preferred[1].reason
+    assert "direct" in preferred[0].reason
+
+
+def test_preferred_airline_already_in_top_is_not_repeated():
+    arrival = datetime(2027, 1, 16, 18, 0, tzinfo=NY)
+    yp = flight(arrival, price=500, number="YP 131")
+    others = [flight(arrival, price=600 + i, number=f"UA {i}") for i in range(3)]
+    top, preferred = top_and_preferred([yp, *others], ["Air Premia"])
+    assert top[0].flight.flight_number == "YP 131"
+    assert "Preferred airline" in top[0].reason
+    assert preferred == []
+
+
+def test_no_preference_means_no_extra_options():
+    top, preferred = search_flight_options(trip(date_from=date(2027, 1, 15), date_to=date(2027, 1, 16)))
+    assert top and preferred == []
+
+
+def test_preferred_options_with_real_fixtures():
+    _, preferred = search_flight_options(
+        trip(date_from=date(2027, 1, 15), date_to=date(2027, 1, 16)),
+        preferred_airlines=["Korean Air", "Air Premia"],
+    )
+    assert {r.flight.airline for r in preferred} == {"Korean Air", "Air Premia"}
