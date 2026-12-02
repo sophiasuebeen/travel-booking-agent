@@ -6,31 +6,20 @@ An AI agent that plans an international student's arrival at a US campus around 
 
 > A ticket that is $510 more can be $102 cheaper overall if it lands the morning of move-in and you skip five hotel nights. Flight search sites don't show that; this agent does.
 
-![Landing page](docs/images/landing-en.jpg)
+![Demo: from a chat message to a confirmed arrival plan](docs/images/demo.gif)
 
 ## The problem
 
 Students flying Seoul → the US plan around dates the school sets: move-in day, move-in hours, storage pickup. Flight sites optimize the ticket, not the gap between landing and move-in. Students end up stitching together flights, hotels and rides by hand.
 
-## What it does
+## What you can do
 
-1. Asks for the school and move-in date (a short step-by-step form, or plain chat in English or Korean). Departure dates default to the 7 days ending on move-in day; suitcases, preferred airlines and a nonstop budget are optional.
-2. Searches real flights (Google Flights via SerpApi) for every day in the range, drops anything that misses move-in, and ranks by **flight + hotel nights + ride**.
-3. Shows the best flight on each preferred airline (e.g. Korean Air, Air Premia) next to the top picks, with its extra cost.
-
-![Flight options ranked by total cost](docs/images/flights.png)
-
-4. Finds hotels within walking distance of school and estimates the airport ride as a range (and suggests the airport shuttle when campus is far from the airport).
-5. Returns an itinerary with the total and hands off to the seller links. It never books or takes payment.
-
-![Arrival plan](docs/images/plan.png)
-
-6. A confirmed plan goes to **My trips**, with an Apple Calendar file (flight, ride, hotel, move-in, with reminders) or a Google Calendar link.
-7. **Sign in with Google** to keep trips in your account across devices. The earlier shared access code still works.
-
-| My trips | Sign in |
-|---|---|
-| ![My trips](docs/images/my-trips.png) | ![Sign-in dialog](docs/images/sign-in.png) |
+- **Plan by move-in date**: pick a school (39 US campuses) and move-in time in a short form, or just say it in chat, in English or Korean.
+- **Compare by total cost**: real flights for every departure day are ranked by flight + hotel nights + airport ride, not by ticket price.
+- **See your preferred airline**: the best Korean Air or Air Premia option sits next to the top picks, with what it costs extra.
+- **Get a hotel and ride**: hotels within walking distance of campus and an estimated ride range (or an airport shuttle when campus is far).
+- **Keep the plan**: confirm it into My trips and add it to Apple or Google Calendar. Booking happens on each seller's site.
+- **Sign in with Google**: trips stay in your account across devices; the shared access code still works.
 
 ## How it works
 
