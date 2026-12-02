@@ -32,6 +32,28 @@ class FlightOption(BaseModel):
         return self.stops == 0
 
 
+class RankedFlight(BaseModel):
+    """A flight scored by the total arrival cost, not just the ticket price."""
+
+    flight: FlightOption
+    effective_flight_usd: float  # price + direct premium for connecting flights
+    hotel_nights: int
+    hotel_usd: float  # estimated from a nightly rate before the hotel search
+    ride_mid_usd: float
+    total_usd: float
+    reason: str = ""
+
+    def summary(self) -> str:
+        """One line for the model."""
+        f = self.flight
+        stops = "direct" if f.is_direct else f"{f.stops} stop(s)"
+        return (
+            f"{f.airline} {f.flight_number}: {f.origin} {f.departs_at:%m/%d %H:%M} -> "
+            f"{f.destination} {f.arrives_at:%m/%d %H:%M}, {stops}, ticket ${f.price_usd:.0f}, "
+            f"{self.hotel_nights} hotel night(s), total ~${self.total_usd:.0f}. {self.reason}"
+        ).strip()
+
+
 class HotelOption(BaseModel):
     """One hotel near school for the nights before move-in."""
 
