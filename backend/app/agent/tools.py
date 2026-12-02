@@ -36,6 +36,12 @@ def _trip(tool_context: ToolContext) -> TripParams | None:
     return TripParams.model_validate(raw) if raw else None
 
 
+def _clear_selection(tool_context: ToolContext) -> None:
+    # Assign through ADK's State wrapper so the invalidation is persisted.
+    for key in (S.SELECTED_FLIGHT, S.HOTEL_OPTIONS, S.RIDE, S.PLAN, S.PLAN_ID):
+        tool_context.state[key] = None
+
+
 def set_trip_details(
     move_in_date: str,
     move_in_time: str,
@@ -51,7 +57,7 @@ def set_trip_details(
 
     Args:
         move_in_date: Dorm move-in date, YYYY-MM-DD.
-        move_in_time: Earliest move-in time in New York, HH:MM (24h).
+        move_in_time: Earliest move-in time in the campus time zone, HH:MM (24h).
         large_suitcases: Number of large checked suitcases.
         school: School name or code as the user said it (e.g. "NYU", "컬럼비아", "UC Berkeley").
         date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD. Leave empty unless the user
@@ -101,6 +107,8 @@ def set_trip_details(
     )
     known = [c for c in (canonical(a) for a in preferred_airlines or []) if c]
     unknown = [a for a in preferred_airlines or [] if canonical(a) is None]
+    _clear_selection(tool_context)
+    tool_context.state[S.FLIGHT_OPTIONS] = []
     tool_context.state[S.TRIP] = {
         **trip.model_dump(mode="json"),
         "school": sch.key,
@@ -138,13 +146,17 @@ def find_flights(
     Args:
         direct_only: Only nonstop flights.
         max_layover_hours: Longest acceptable single layover. Default 6.
-        latest_arrival_hour: Drop flights landing at or after this hour in New York (0-24). 24 = no limit.
+        latest_arrival_hour: Drop flights landing at or after this campus-local hour (0-24). 24 = no limit.
         direct_premium_usd: Override the nonstop premium saved with the trip. -1 = use the saved value.
     """
     trip = _trip(tool_context)
     if trip is None:
         return _error("trip details are missing; call set_trip_details first")
     school = tool_context.state[S.TRIP]["school"]
+
+    _clear_selection(tool_context)
+    tool_context.state[S.FLIGHT_OPTIONS] = []
+    tool_context.state[S.STAGE] = "choosing_flight"
 
     # Price hotel nights with a real local rate: one search for the night before move-in.
     move_day = trip.move_in_at.date()
@@ -222,6 +234,7 @@ def choose_flight(option_number: int, tool_context: ToolContext) -> dict:
         area=sch.ride_area,
     )
 
+    _clear_selection(tool_context)
     tool_context.state[S.SELECTED_FLIGHT] = chosen.model_dump(mode="json")
     tool_context.state[S.HOTEL_OPTIONS] = [h.model_dump(mode="json") for h in hotels]
     tool_context.state[S.RIDE] = ride.model_dump(mode="json")
@@ -247,6 +260,8 @@ def confirm_plan(hotel_option_number: int, tool_context: ToolContext) -> dict:
         return _error("no flight chosen yet; call choose_flight first")
     hotels = tool_context.state.get(S.HOTEL_OPTIONS) or []
     if hotel_option_number == 0:
+        if RankedFlight.model_validate(selected).hotel_nights > 0:
+            return _error("a hotel is required before move-in; choose a hotel or a different flight")
         hotel = None
     elif 1 <= hotel_option_number <= len(hotels):
         hotel = HotelOption.model_validate(hotels[hotel_option_number - 1])
@@ -255,8 +270,9 @@ def confirm_plan(hotel_option_number: int, tool_context: ToolContext) -> dict:
 
     ride = RideEstimate.model_validate(tool_context.state[S.RIDE])
     if hotel:
-        # Same airport-to-Manhattan fare; only where the car drops you off changes.
-        dropoff = f"{hotel.name}, New York, NY"
+        # Hotels are near campus; keep the area's fare estimate and localize the dropoff.
+        locality = get_school(trip.school).address.partition(",")[2].strip()
+        dropoff = f"{hotel.name}, {locality}"
         ride = ride.model_copy(update={"destination": dropoff, "deeplink": uber_deeplink(dropoff)})
     plan = ArrivalPlan(flight=RankedFlight.model_validate(selected).flight, hotel=hotel, ride=ride)
     plan_id = save_plan(tool_context.session.id, plan)

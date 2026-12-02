@@ -185,6 +185,50 @@ def test_ride_goes_to_the_chosen_hotel(ctx):
     assert "Washington" not in plan["booking_links"]["ride"]
 
 
+def test_required_hotel_cannot_be_skipped(ctx):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    assert ctx.state[S.SELECTED_FLIGHT]["hotel_nights"] > 0
+    assert confirm_plan(0, tool_context=ctx)["status"] == "error"
+    assert ctx.state[S.PLAN] is None
+
+
+@pytest.mark.parametrize("change", ["trip", "search", "flight"])
+def test_changes_invalidate_the_previous_plan(ctx, change):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    confirm_plan(1, tool_context=ctx)
+    assert ctx.state[S.PLAN_ID]
+
+    if change == "trip":
+        set_trip(ctx, large_suitcases=3)
+        assert ctx.state[S.FLIGHT_OPTIONS] == []
+    elif change == "search":
+        find_flights(tool_context=ctx)
+    else:
+        choose_flight(2, tool_context=ctx)
+
+    assert ctx.state[S.PLAN] is None
+    assert ctx.state[S.PLAN_ID] is None
+    if change != "flight":
+        assert confirm_plan(1, tool_context=ctx)["status"] == "error"
+        assert ctx.state[S.HOTEL_OPTIONS] is None
+        assert ctx.state[S.RIDE] is None
+
+
+def test_hotel_ride_uses_the_campus_locality(ctx):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    # Exercise a non-NYC campus without making an external hotel search.
+    ctx.state[S.TRIP]["school"] = "UCLA"
+    ctx.state[S.HOTEL_OPTIONS][0]["name"] = "Campus Hotel"
+    confirm_plan(1, tool_context=ctx)
+    assert ctx.state[S.PLAN]["ride"]["destination"] == "Campus Hotel, Los Angeles, CA 90095"
+
+
 def test_web_client_gets_the_short_reply_note():
     from app.agent.agent import instruction
 

@@ -53,7 +53,7 @@ More in [docs/decisions.md](docs/decisions.md).
 | Data | PostgreSQL + SQLAlchemy 2 + Alembic, Redis |
 | Web | React + TypeScript (Vite) |
 | Deploy | One Docker image on a GCP Compute Engine VM with docker compose; service account for Vertex AI |
-| Tests | pytest (118 tests): tools, ranking, agent tools without an LLM, cache, DB, API |
+| Tests | pytest (125 tests): tools, ranking, agent tools without an LLM, cache, DB, API |
 
 ## Run locally
 
