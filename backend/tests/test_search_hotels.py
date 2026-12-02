@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from app.tools.search_hotels import SCHOOLS, parse_hotels, search_hotels, walk_minutes
+from app.schools import SCHOOLS
+from app.tools.search_hotels import parse_hotels, search_hotels, walk_minutes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
-NYU = SCHOOLS["NYU"]
+NYU = (SCHOOLS["NYU"].lat, SCHOOLS["NYU"].lng)
 
 
 def load(name: str) -> dict:

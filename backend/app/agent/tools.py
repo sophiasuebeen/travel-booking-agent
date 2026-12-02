@@ -1,0 +1,186 @@
+"""Tools the agent calls. Thin wrappers that read/write session state and call the pure tools.
+
+Each tool returns a small dict. Errors come back as {"status": "error", "message": ...}
+so the model can ask the user to fix the input instead of crashing.
+"""
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from google.adk.tools import ToolContext
+
+from app.agent import state as S
+from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
+from app.schools import get_school
+from app.tools.estimate_ride import estimate_ride
+from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
+from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flights
+from app.tools.search_hotels import search_hotels
+
+MAX_RANGE_DAYS = 7
+
+
+def _error(message: str) -> dict:
+    return {"status": "error", "message": message}
+
+
+def _trip(tool_context: ToolContext) -> TripParams | None:
+    raw = tool_context.state.get(S.TRIP)
+    return TripParams.model_validate(raw) if raw else None
+
+
+def set_trip_details(
+    date_from: str,
+    date_to: str,
+    move_in_date: str,
+    move_in_time: str,
+    large_suitcases: int,
+    tool_context: ToolContext,
+    school: str = "NYU",
+) -> dict:
+    """Save the student's trip details. Call this once you know all of them.
+
+    Args:
+        date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD.
+        date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. At most 7 days after date_from.
+        move_in_date: Dorm move-in date, YYYY-MM-DD.
+        move_in_time: Earliest move-in time in New York, HH:MM (24h).
+        large_suitcases: Number of large checked suitcases.
+        school: School code. Only "NYU" is supported.
+    """
+    try:
+        sch = get_school(school)
+        start, end, move_day = (date.fromisoformat(d) for d in (date_from, date_to, move_in_date))
+        move_in_at = datetime.combine(move_day, time.fromisoformat(move_in_time), ZoneInfo(sch.tz))
+    except ValueError as e:
+        return _error(str(e))
+    if end < start:
+        return _error("date_to is before date_from")
+    if (end - start).days >= MAX_RANGE_DAYS:
+        return _error(f"the date range can cover at most {MAX_RANGE_DAYS} days")
+    if start > move_day:
+        return _error("the earliest departure is after move-in")
+    if large_suitcases < 0:
+        return _error("large_suitcases must be 0 or more")
+
+    trip = TripParams(
+        date_from=start,
+        date_to=end,
+        move_in_at=move_in_at,
+        school_address=sch.address,
+        large_suitcases=large_suitcases,
+    )
+    tool_context.state[S.TRIP] = {**trip.model_dump(mode="json"), "school": sch.key}
+    tool_context.state[S.STAGE] = "choosing_flight"
+    return {"status": "ok", "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}"}
+
+
+def find_flights(
+    tool_context: ToolContext,
+    direct_only: bool = False,
+    max_layover_hours: float = 6.0,
+    latest_arrival_hour: int = 24,
+    direct_premium_usd: float = 0.0,
+) -> dict:
+    """Find up to 3 flights ranked by total arrival cost (flight + hotel nights + ride).
+
+    Args:
+        direct_only: Only nonstop flights.
+        max_layover_hours: Longest acceptable single layover. Default 6.
+        latest_arrival_hour: Drop flights landing at or after this hour in New York (0-24). 24 = no limit.
+        direct_premium_usd: Extra dollars the student would pay to fly nonstop.
+    """
+    trip = _trip(tool_context)
+    if trip is None:
+        return _error("trip details are missing; call set_trip_details first")
+    school = tool_context.state[S.TRIP]["school"]
+
+    # Price hotel nights with a real local rate: one search for the night before move-in.
+    move_day = trip.move_in_at.date()
+    eve_hotels = search_hotels(move_day - timedelta(days=1), move_day, school)
+    nightly = typical_nightly_rate(eve_hotels, DEFAULT_NIGHTLY_HOTEL_USD)
+
+    ranked = search_flights(
+        trip,
+        nightly_hotel_usd=nightly,
+        direct_only=direct_only,
+        max_layover_hours=max_layover_hours,
+        latest_arrival_hour=None if latest_arrival_hour >= 24 else latest_arrival_hour,
+        direct_premium_usd=direct_premium_usd,
+    )
+    tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked]
+    if not ranked:
+        return {
+            "status": "no_results",
+            "message": "No flight makes move-in with these filters. Suggest widening dates or relaxing filters.",
+        }
+    return {
+        "status": "ok",
+        "hotel_nightly_estimate_usd": nightly,
+        "options": [f"{i}. {r.summary()}" for i, r in enumerate(ranked, start=1)],
+    }
+
+
+def choose_flight(option_number: int, tool_context: ToolContext) -> dict:
+    """Pick one of the flights from find_flights, then get hotel options and the ride estimate.
+
+    Args:
+        option_number: The number shown next to the flight (1-3).
+    """
+    trip = _trip(tool_context)
+    options = tool_context.state.get(S.FLIGHT_OPTIONS) or []
+    if trip is None or not options:
+        return _error("no flight options yet; call find_flights first")
+    if not 1 <= option_number <= len(options):
+        return _error(f"option_number must be between 1 and {len(options)}")
+
+    chosen = RankedFlight.model_validate(options[option_number - 1])
+    f = chosen.flight
+    school = tool_context.state[S.TRIP]["school"]
+    hotels = search_hotels(check_in_date(f.arrives_at, trip.move_in_at), trip.move_in_at.date(), school)
+    ride = estimate_ride(
+        f.destination, trip.school_address, f.arrives_at + timedelta(minutes=trip.buffer_min), trip.large_suitcases
+    )
+
+    tool_context.state[S.SELECTED_FLIGHT] = chosen.model_dump(mode="json")
+    tool_context.state[S.HOTEL_OPTIONS] = [h.model_dump(mode="json") for h in hotels]
+    tool_context.state[S.RIDE] = ride.model_dump(mode="json")
+    tool_context.state[S.STAGE] = "choosing_hotel"
+    return {
+        "status": "ok",
+        "hotel_nights": chosen.hotel_nights,
+        "hotels": [f"{i}. {h.summary()}" for i, h in enumerate(hotels, start=1)]
+        or ["No hotel needed (arriving on move-in day)" if chosen.hotel_nights == 0 else "No hotels found"],
+        "ride": ride.summary(),
+    }
+
+
+def confirm_plan(hotel_option_number: int, tool_context: ToolContext) -> dict:
+    """Build the final arrival plan with the chosen hotel.
+
+    Args:
+        hotel_option_number: The number shown next to the hotel (1-3), or 0 when no hotel is needed.
+    """
+    trip = _trip(tool_context)
+    selected = tool_context.state.get(S.SELECTED_FLIGHT)
+    if trip is None or selected is None:
+        return _error("no flight chosen yet; call choose_flight first")
+    hotels = tool_context.state.get(S.HOTEL_OPTIONS) or []
+    if hotel_option_number == 0:
+        hotel = None
+    elif 1 <= hotel_option_number <= len(hotels):
+        hotel = HotelOption.model_validate(hotels[hotel_option_number - 1])
+    else:
+        return _error(f"hotel_option_number must be 0..{len(hotels)}")
+
+    plan = ArrivalPlan(
+        flight=RankedFlight.model_validate(selected).flight,
+        hotel=hotel,
+        ride=RideEstimate.model_validate(tool_context.state[S.RIDE]),
+    )
+    tool_context.state[S.PLAN] = plan.model_dump(mode="json")
+    tool_context.state[S.STAGE] = "done"
+    return {
+        "status": "ok",
+        "itinerary": itinerary(plan, trip.move_in_at, trip.buffer_min),
+        "booking_links": booking_links(plan),
+    }

@@ -1,0 +1,92 @@
+"""The agent's tools, driven step by step with a fake ToolContext. No LLM involved."""
+from types import SimpleNamespace
+
+import pytest
+
+from app.agent import state as S
+from app.agent.tools import choose_flight, confirm_plan, find_flights, set_trip_details
+
+
+@pytest.fixture
+def ctx():
+    return SimpleNamespace(state={}, session=SimpleNamespace(id="session-1"))
+
+
+def set_trip(ctx, **overrides):
+    args = dict(
+        date_from="2027-01-15",
+        date_to="2027-01-16",
+        move_in_date="2027-01-18",
+        move_in_time="10:00",
+        large_suitcases=2,
+    )
+    return set_trip_details(**{**args, **overrides}, tool_context=ctx)
+
+
+def test_full_flow_with_fixtures(ctx):
+    assert set_trip(ctx)["status"] == "ok"
+    assert ctx.state[S.STAGE] == "choosing_flight"
+
+    flights = find_flights(tool_context=ctx)
+    assert flights["status"] == "ok"
+    assert 1 <= len(flights["options"]) <= 3
+    assert flights["options"][0].startswith("1. ")
+    # Hotel nights are priced from a real search for the night before move-in, not the $200 default.
+    assert flights["hotel_nightly_estimate_usd"] < 200
+
+    chosen = choose_flight(1, tool_context=ctx)
+    assert chosen["status"] == "ok"
+    assert chosen["hotels"][0].startswith("1. ")
+    assert "$" in chosen["ride"]
+    assert ctx.state[S.STAGE] == "choosing_hotel"
+
+    plan = confirm_plan(1, tool_context=ctx)
+    assert plan["status"] == "ok"
+    assert plan["itinerary"][-1].startswith("Total about $")
+    assert any("Move in" in line for line in plan["itinerary"])
+    assert set(plan["booking_links"]) == {"flight", "hotel", "ride"}
+    assert ctx.state[S.STAGE] == "done"
+
+
+@pytest.mark.parametrize(
+    "overrides,message",
+    [
+        (dict(date_to="2027-01-14"), "before date_from"),
+        (dict(date_from="2027-01-01", date_to="2027-01-10"), "at most 7 days"),
+        (dict(date_from="2027-01-19", date_to="2027-01-19"), "after move-in"),
+        (dict(move_in_date="Jan 18"), "Invalid isoformat"),
+        (dict(school="MIT"), "unsupported school"),
+    ],
+)
+def test_set_trip_details_returns_errors_the_model_can_explain(ctx, overrides, message):
+    result = set_trip(ctx, **overrides)
+    assert result["status"] == "error"
+    assert message in result["message"]
+    assert S.TRIP not in ctx.state
+
+
+def test_tools_refuse_to_run_out_of_order(ctx):
+    assert find_flights(tool_context=ctx)["status"] == "error"
+    assert choose_flight(1, tool_context=ctx)["status"] == "error"
+    assert confirm_plan(1, tool_context=ctx)["status"] == "error"
+
+
+def test_choose_flight_rejects_bad_number(ctx):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    assert choose_flight(9, tool_context=ctx)["status"] == "error"
+
+
+def test_no_flights_suggests_relaxing(ctx):
+    set_trip(ctx, date_from="2027-01-10", date_to="2027-01-11")  # no fixtures for these days
+    assert find_flights(tool_context=ctx)["status"] == "no_results"
+
+
+def test_state_is_json_serializable(ctx):
+    import json
+
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    confirm_plan(1, tool_context=ctx)
+    json.dumps(ctx.state)  # ADK persists state as JSON

@@ -5,11 +5,7 @@ from typing import Callable
 
 from app.models import HotelOption
 from app.providers.serpapi import fetch_hotels
-
-# v1 supports one school. (latitude, longitude)
-SCHOOLS = {
-    "NYU": (40.7308, -73.9973),  # Washington Square Park
-}
+from app.schools import get_school
 
 WALK_KMH = 4.8
 STREET_DETOUR = 1.25  # streets are longer than a straight line
@@ -70,8 +66,7 @@ def search_hotels(
     check_in is the arrival night, check_out is the move-in day. Arriving on
     move-in day means zero nights, so we return nothing without searching.
     """
-    if near not in SCHOOLS:
-        raise ValueError(f"unsupported school: {near}")
+    school = get_school(near)
     nights = (check_out - check_in).days
     if nights < 0:
         raise ValueError("check_out must not be before check_in")
@@ -84,7 +79,7 @@ def search_hotels(
 
     candidates = [
         h
-        for h in parse_hotels(raw, nights, SCHOOLS[near])
+        for h in parse_hotels(raw, nights, (school.lat, school.lng))
         if h.walk_minutes is not None
         and h.walk_minutes <= max_walk_minutes
         and (h.rating or 0) >= min_rating
