@@ -1,45 +1,56 @@
 import { useEffect, useState } from 'react'
 import {
   AccessCodeError,
+  fetchMyPlans,
   fetchPlan,
   googleCalendarUrl,
   icsUrl,
   localTime,
+  LoginRequiredError,
   PlanNotFoundError,
   removeSavedPlanId,
   savedPlanIds,
   usd,
   type SavedPlan,
+  type User,
 } from '../api'
 import { useT } from '../i18n'
 import { PlanTimeline } from './PlanTimeline'
 
-// Home: the trips confirmed in this browser, newest first.
-export function MyTrips(props: { accessCode: string; onNeedCode: () => void; onNewPlan: () => void }) {
+// Home: confirmed trips, newest first. Signed in: the account's trips from the server.
+// Signed out (access-code flow): the plan ids this browser kept.
+export function MyTrips(props: {
+  user: User | null | undefined
+  accessCode: string
+  onNeedCode: () => void
+  onSessionExpired: () => void
+  onSignIn: () => void
+  onNewPlan: () => void
+}) {
   const t = useT()
   const [plans, setPlans] = useState<SavedPlan[] | null>(null)
-  const { accessCode, onNeedCode } = props
+  const [failed, setFailed] = useState(false)
+  const { user, accessCode, onNeedCode, onSessionExpired } = props
+  const signedIn = Boolean(user)
 
   useEffect(() => {
+    if (user === undefined) return // still checking the session
     let cancelled = false
-    const ids = savedPlanIds()
-    Promise.all(
-      ids.map((id) =>
-        fetchPlan(id, accessCode).catch((e) => {
-          // Gone from the server (e.g. the database was reset): drop it from the list.
-          if (e instanceof PlanNotFoundError) removeSavedPlanId(id)
-          if (e instanceof AccessCodeError) onNeedCode()
-          return null
-        }),
-      ),
-    ).then((rows) => {
-      if (!cancelled) setPlans(rows.filter((p): p is SavedPlan => p !== null))
-    })
+    const load: Promise<SavedPlan[]> = user ? fetchMyPlans() : loadBrowserTrips(accessCode, onNeedCode)
+    load
+      .then((rows) => !cancelled && setPlans(rows))
+      .catch((e) => {
+        if (cancelled) return
+        if (e instanceof LoginRequiredError) onSessionExpired()
+        else setFailed(true)
+        setPlans([])
+      })
     return () => {
       cancelled = true
     }
-  }, [accessCode, onNeedCode])
+  }, [user, accessCode, onNeedCode, onSessionExpired])
 
+  // Only browser-kept ids can be removed; account trips have no delete endpoint yet.
   const remove = (id: string) => {
     removeSavedPlanId(id)
     setPlans((ps) => ps?.filter((p) => p.id !== id) ?? null)
@@ -53,15 +64,45 @@ export function MyTrips(props: { accessCode: string; onNeedCode: () => void; onN
           {t.newPlan}
         </button>
       </div>
+      {user === null && (
+        <p className="muted trips-hint">
+          {t.tripsSignInHint}{' '}
+          <button type="button" className="text-button" onClick={props.onSignIn}>
+            {t.signIn}
+          </button>
+        </p>
+      )}
       {plans === null && <p className="muted">{t.loadingTrips}</p>}
+      {failed && (
+        <p className="reason" role="alert">
+          {t.tripsLoadFailed}
+        </p>
+      )}
+      {plans?.length === 0 && !failed && <p className="muted">{t.noTripsYet}</p>}
       <div className="cards">
-        {plans?.map((p) => <TripCard key={p.id} plan={p} onRemove={() => remove(p.id)} />)}
+        {plans?.map((p) => (
+          <TripCard key={p.id} plan={p} onRemove={signedIn ? undefined : () => remove(p.id)} />
+        ))}
       </div>
     </section>
   )
 }
 
-function TripCard(props: { plan: SavedPlan; onRemove: () => void }) {
+// The access-code flow's list. A plan the server no longer has is dropped from it.
+async function loadBrowserTrips(accessCode: string, onNeedCode: () => void): Promise<SavedPlan[]> {
+  const rows = await Promise.all(
+    savedPlanIds().map((id) =>
+      fetchPlan(id, accessCode).catch((e) => {
+        if (e instanceof PlanNotFoundError) removeSavedPlanId(id)
+        if (e instanceof AccessCodeError) onNeedCode()
+        return null
+      }),
+    ),
+  )
+  return rows.filter((p): p is SavedPlan => p !== null)
+}
+
+function TripCard(props: { plan: SavedPlan; onRemove?: () => void }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const p = props.plan
@@ -93,9 +134,11 @@ function TripCard(props: { plan: SavedPlan; onRemove: () => void }) {
         <button type="button" className="chip" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? t.hidePlan : t.showPlan}
         </button>
-        <button type="button" className="chip" onClick={props.onRemove}>
-          {t.removeTrip}
-        </button>
+        {props.onRemove && (
+          <button type="button" className="chip" onClick={props.onRemove}>
+            {t.removeTrip}
+          </button>
+        )}
       </div>
       {open && <PlanTimeline plan={p} />}
     </article>

@@ -350,10 +350,6 @@ button.card:focus-visible {
   text-decoration: none;
 }
 
-.access-code {
-  margin-bottom: 16px;
-}
-
 /* --- trip form --- */
 
 .trip-form {
@@ -700,9 +696,166 @@ button.card:focus-visible {
   font-size: 26px;
 }
 
-.nav .lang-switch {
+.nav-actions {
   flex: 1;
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
+}
+
+.nav .lang-switch {
+  margin-left: 0;
+}
+
+/* --- account (Google login) --- */
+
+.account {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.account-sign-in {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.account-on-dark .account-sign-in {
+  border-color: var(--color-bg);
+  background: none;
+  color: var(--color-bg);
+}
+
+.account-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 0 12px 0 6px;
+  border: 1px solid var(--color-card-gray);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.account-on-dark .account-button {
+  border-color: var(--color-bg);
+  background: none;
+  color: var(--color-bg);
+}
+
+.account-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+}
+
+.avatar-initial {
+  display: grid;
+  place-items: center;
+  background: var(--color-photo-placeholder-1);
+  color: var(--color-bg);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-card-dark) 18%, transparent);
+}
+
+.account-menu-who {
+  overflow-wrap: anywhere;
+}
+
+.auth-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 28px;
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--color-card-gray);
+  color: var(--color-text);
+}
+
+.auth-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-card-dark) 45%, transparent);
+}
+
+.auth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.auth-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: var(--headline-letter-spacing);
+}
+
+.auth-notice {
+  margin: 12px 0 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.auth-notice-error {
+  color: var(--color-text);
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-card-beige);
+}
+
+.auth-google {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.google-button {
+  min-height: 44px;
+}
+
+.auth-code {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-bg);
+}
+
+.trips-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 .eyebrow {
@@ -1061,6 +1214,11 @@ button.card:focus-visible {
 
 .hero .lang-switch .chip {
   border-color: var(--color-bg);
+}
+
+/* The account sits before the language switch, so the switch shouldn't push itself right. */
+.hero .lang-switch {
+  margin-left: 0;
 }
 
 .hero-copy {

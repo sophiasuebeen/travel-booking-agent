@@ -107,8 +107,66 @@ export async function fetchDepartureRange(
   return res.json()
 }
 
+// 401 from chat or a plan: neither a login session nor a valid access code.
 export class AccessCodeError extends Error {}
 export class BusyError extends Error {}
+
+// The backend's CSRF check: every state-changing request sends this header.
+const POST_HEADERS = { 'X-Requested-With': 'XMLHttpRequest' }
+
+// --- Google login. The session lives in an HttpOnly cookie the browser manages; nothing
+// about it is stored here. Requests stay same-origin (/api, the Vite proxy in dev).
+
+export type User = { id: string; email: string; name: string | null; picture: string | null }
+
+export class LoginRequiredError extends Error {} // 401: no session or it expired
+export class NotInvitedError extends Error {} // 403 on login: email not on the allow list
+export class AuthUnavailableError extends Error {} // 503: login not configured or a service down
+
+async function authError(res: Response): Promise<Error> {
+  if (res.status === 401) return new LoginRequiredError('login required')
+  if (res.status === 403) return new NotInvitedError('account not invited')
+  if (res.status === 503) return new AuthUnavailableError('login unavailable')
+  return new Error(`auth request failed: ${res.status}`)
+}
+
+// Null when Google login isn't configured on the server.
+export async function fetchGoogleClientId(): Promise<string | null> {
+  const res = await fetch('/api/auth/config')
+  if (!res.ok) throw await authError(res)
+  return (await res.json()).google_client_id
+}
+
+// The signed-in user, or null when there is no session.
+export async function fetchMe(): Promise<User | null> {
+  const res = await fetch('/api/auth/me', { cache: 'no-store' })
+  if (res.status === 401) return null
+  if (!res.ok) throw await authError(res)
+  return (await res.json()).user
+}
+
+// `credential` is the ID token from Google's sign-in callback, sent unchanged.
+export async function loginWithGoogle(credential: string): Promise<User> {
+  const res = await fetch('/api/auth/google', {
+    method: 'POST',
+    headers: { ...POST_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  })
+  if (!res.ok) throw await authError(res)
+  return (await res.json()).user
+}
+
+export async function logout(): Promise<void> {
+  const res = await fetch('/api/auth/logout', { method: 'POST', headers: POST_HEADERS })
+  if (!res.ok && res.status !== 204) throw await authError(res)
+}
+
+// Confirmed plans of the signed-in account, newest first.
+export async function fetchMyPlans(): Promise<SavedPlan[]> {
+  const res = await fetch('/api/plans', { cache: 'no-store' })
+  if (!res.ok) throw await authError(res)
+  return res.json()
+}
 
 const CODE_KEY = 'arrival-access-code'
 
@@ -136,7 +194,7 @@ export async function sendChat(
 ): Promise<ChatResponse> {
   const res = await fetch('/api/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
+    headers: { ...POST_HEADERS, 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
     body: JSON.stringify({ message, session_id: sessionId, lang }),
   })
   if (res.status === 401) throw new AccessCodeError('access code required')
@@ -148,7 +206,8 @@ export async function sendChat(
 export class PlanNotFoundError extends Error {}
 
 async function planRequest(path: string, accessCode: string, method = 'GET'): Promise<SavedPlan> {
-  const res = await fetch(`/api/plans/${path}`, { method, headers: { 'X-Access-Code': accessCode } })
+  const headers = { 'X-Access-Code': accessCode, ...(method === 'POST' ? POST_HEADERS : {}) }
+  const res = await fetch(`/api/plans/${path}`, { method, headers })
   if (res.status === 401) throw new AccessCodeError('access code required')
   if (res.status === 404) throw new PlanNotFoundError('plan not found')
   if (!res.ok) throw new Error(`plan request failed: ${res.status}`)
@@ -158,7 +217,8 @@ async function planRequest(path: string, accessCode: string, method = 'GET'): Pr
 export const fetchPlan = (id: string, accessCode: string) => planRequest(id, accessCode)
 export const confirmPlan = (id: string, accessCode: string) => planRequest(`${id}/confirm`, accessCode, 'POST')
 
-// "My trips": v1 has no accounts, so confirmed plan ids live in this browser.
+// "My trips" without an account (access-code flow): confirmed plan ids live in this browser.
+// Signed-in users get theirs from GET /api/plans instead; these ids never move to an account.
 const SAVED_KEY = 'arrival-saved-plans'
 
 export function savedPlanIds(): string[] {

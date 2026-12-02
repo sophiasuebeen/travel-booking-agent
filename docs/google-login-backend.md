@@ -1,6 +1,6 @@
 # Google login backend integration
 
-This branch changes only the backend and documentation. No frontend implementation is included.
+The backend landed on `feat/google-login`; the web app is connected on top of it (see "Web app" below).
 
 ## Setup
 
@@ -17,6 +17,7 @@ Google reference: [Setup](https://developers.google.com/identity/gsi/web/guides/
 | Request | Success | Authentication errors |
 | --- | --- | --- |
 | `POST /api/auth/google`, JSON `{credential: string}` | 200 `{user: {id, email, name, picture}}`, session cookie | 401 invalid/unverified token; 403 email not allowed |
+| `GET /api/auth/config` | 200 `{google_client_id: string \| null}`; public, null when login isn't configured | None |
 | `GET /api/auth/me` | 200 `{user: {id, email, name, picture}}` | 401 missing/expired session |
 | `POST /api/auth/logout` | 204, revoke session and clear cookie; safe to repeat | No login required |
 | `GET /api/plans` | 200 array using the existing individual-plan response shape; confirmed plans only | 401 missing/expired session |
@@ -36,7 +37,7 @@ Google reference: [Setup](https://developers.google.com/identity/gsi/web/guides/
 - After login/logout or switching accounts, clear the current conversation ID and account-specific UI state. Read saved trips from `/api/plans`; localStorage plan IDs do not transfer ownership.
 - Login takes precedence over `X-Access-Code` when both are present. Code-only callers can only access unowned legacy data. `/api/auth/me` and the new `/api/plans` always require a login.
 
-Example (illustrative only; no web files changed):
+Example:
 
 ```javascript
 const response = await fetch('/api/auth/google', {
@@ -53,3 +54,13 @@ const response = await fetch('/api/auth/google', {
 ## Verification boundaries
 
 Google verification is mocked in pytest; no Google account, key or live Google request is required. Redis sessions use a deterministic in-memory fake in these tests, including expiration and outages. Alembic upgrade/check/downgrade is tested on a throwaway SQLite database, preserving legacy rows and an ADK-like table. A production Google callback, real Redis persistence, PostgreSQL migration and browser cookie flow still require deployment-environment checks.
+
+## Web app
+
+- `GET /api/auth/config` gives the web app the OAuth client ID at runtime, so `backend/.env` stays the only place it is set (the web build is baked into the Docker image).
+- The app loads Google Identity Services only when the sign-in dialog opens, renders Google's own button (callback/popup mode, no One Tap, no auto-select) and posts the credential unchanged.
+- On start it calls `/api/auth/me`. The nav shows "Sign in" or the account (photo or initial) with a sign-out menu. Sign-out calls `/api/auth/logout` and turns off GIS auto-select.
+- Signing in, out or as another account starts a fresh conversation and clears the plan on screen. A chat message stopped by a 401 is sent again after sign-in.
+- 401 opens the sign-in dialog (it also takes the legacy access code); 403 on login says the account isn't invited; 503 says sign-in is temporarily unavailable; a 401 from `/api/plans` says the session expired.
+- "My trips" reads `/api/plans` when signed in. Signed out, it keeps the old browser list of plan ids (access-code flow); those ids never move to an account.
+- Checked in a browser with a fake GIS script and mocked API, and against the real backend for config, logout and the CSRF header through the Vite proxy. A real Google sign-in needs `GOOGLE_CLIENT_ID`, `ALLOWED_EMAILS`, `AUTH_SESSION_TTL_SECONDS` and the migration.

@@ -1,20 +1,30 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AccessCodeError,
   addSavedPlanId,
+  AuthUnavailableError,
   BusyError,
   confirmPlan,
+  fetchGoogleClientId,
+  fetchMe,
+  fetchMyPlans,
   fetchSchools,
+  loginWithGoogle,
+  logout,
+  NotInvitedError,
   saveAccessCode,
   savedAccessCode,
   savedPlanIds,
   sendChat,
   type ChatResponse,
   type School,
+  type User,
 } from './api'
+import { AccountMenu, AuthDialog, type AuthNotice } from './components/Account'
 import { ChatPanel, type Message } from './components/ChatPanel'
 import { Confetti } from './components/Confetti'
 import { FlightCard } from './components/FlightCard'
+import { forgetGoogleSelection } from './components/GoogleSignInButton'
 import { HotelCard, RideCard } from './components/HotelCard'
 import { Landing } from './components/Landing'
 import { MyTrips } from './components/MyTrips'
@@ -26,6 +36,9 @@ import { draftFromTrip, emptyDraft, type TripDraft } from './trip'
 
 type View = 'landing' | 'plan' | 'trips'
 
+// A message that couldn't be sent yet (401): resent after sign-in or an access code.
+type Pending = { display: string; payload: string }
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang)
   const t = STRINGS[lang]
@@ -34,13 +47,20 @@ export default function App() {
   const [last, setLast] = useState<ChatResponse | null>(null)
   const [busy, setBusy] = useState(false)
   const [accessCode, setAccessCode] = useState(savedAccessCode)
-  const [needCode, setNeedCode] = useState(false)
-  const [pending, setPending] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending | null>(null)
   // "My trips" first when this browser has confirmed trips, otherwise the landing page.
   const [view, setView] = useState<View>(() => (savedPlanIds().length ? 'trips' : 'landing'))
   const [hasTrips, setHasTrips] = useState(() => savedPlanIds().length > 0)
   const [celebrating, setCelebrating] = useState(false)
-  const askForCode = useCallback(() => setNeedCode(true), [])
+
+  // Google login. `user` is undefined until GET /api/auth/me answers, then the account or null.
+  // The session itself is an HttpOnly cookie; nothing about it is kept in this app.
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [clientId, setClientId] = useState<string | null | undefined>(undefined)
+  const [authNotice, setAuthNotice] = useState<AuthNotice | null>(null) // the sign-in dialog is open
+  const [authDown, setAuthDown] = useState(false) // the session check itself failed (503)
+  const [signingIn, setSigningIn] = useState(false)
+  const askToSignIn = useCallback(() => setAuthNotice('required'), [])
 
   // The trip form lives here so the route banner can show it and its chips can reopen a question.
   const [schools, setSchools] = useState<School[]>([])
@@ -55,6 +75,35 @@ export default function App() {
       .then(setSchools)
       .catch(() => setSchools([]))
   }, [])
+
+  // Restore the session on start, and learn whether Google login is configured.
+  useEffect(() => {
+    fetchMe()
+      .then(setUser)
+      .catch(() => {
+        setUser(null)
+        setAuthDown(true)
+      })
+    fetchGoogleClientId()
+      .then(setClientId)
+      .catch(() => setClientId(null))
+  }, [])
+
+  // "My trips" in the nav: the account's trips when signed in, otherwise this browser's.
+  useEffect(() => {
+    if (user === undefined) return
+    if (user === null) {
+      setHasTrips(savedPlanIds().length > 0)
+      return
+    }
+    let cancelled = false
+    fetchMyPlans()
+      .then((plans) => !cancelled && setHasTrips(plans.length > 0))
+      .catch(() => !cancelled && setHasTrips(false))
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   // Keep the draft in step with what the agent saved (also covers trips typed in chat).
   const savedTrip = last?.trip
@@ -77,9 +126,56 @@ export default function App() {
     setBrowsingFlights(false)
   }
 
+  // Signing in, out or as someone else starts over: the conversation and the plan on screen
+  // belong to the previous account (or to nobody), and the server won't share them across.
+  const applyAccount = (next: User | null) => {
+    if ((next?.id ?? null) !== (user?.id ?? null)) resetPlanning()
+    setUser(next)
+    setAuthDown(false)
+  }
+  const applyAccountRef = useRef(applyAccount)
+  useEffect(() => {
+    applyAccountRef.current = applyAccount
+  })
+  const expireSession = useCallback(() => {
+    applyAccountRef.current(null)
+    setAuthNotice('expired')
+  }, [])
+
+  const openSignIn = () => setAuthNotice(authDown ? 'unavailable' : 'signIn')
+
+  const onGoogleCredential = async (credential: string) => {
+    setSigningIn(true)
+    try {
+      const next = await loginWithGoogle(credential)
+      const retry = pending
+      const fresh = next.id !== user?.id
+      setPending(null)
+      setAuthNotice(null)
+      applyAccount(next)
+      // A message stopped by the 401: send it again in the new account's conversation.
+      if (retry) send(retry.display, retry.payload, accessCode, { fresh })
+    } catch (e) {
+      setAuthNotice(e instanceof NotInvitedError ? 'notInvited' : e instanceof AuthUnavailableError ? 'unavailable' : 'failed')
+    } finally {
+      setSigningIn(false)
+    }
+  }
+
+  const signOut = async () => {
+    try {
+      await logout()
+    } catch {
+      setAuthNotice('unavailable') // still signed in on the server: keep showing the account
+      return
+    }
+    forgetGoogleSelection()
+    applyAccount(null)
+  }
+
   // After a confirm: confetti, then "My trips" with a fresh conversation for the next plan.
   const onConfirmed = (planId: string) => {
-    addSavedPlanId(planId)
+    if (!user) addSavedPlanId(planId) // signed in: the server lists it under the account
     setHasTrips(true)
     setCelebrating(true)
     window.setTimeout(() => {
@@ -90,12 +186,13 @@ export default function App() {
   }
 
   // `display` goes in the chat bubble; `payload` is what the agent receives (the form sends a
-  // structured line, but the user sees a readable summary).
-  const send = async (display: string, payload = display, code = accessCode) => {
-    if (!pending) setMessages((m) => [...m, { role: 'user', text: display }])
+  // structured line, but the user sees a readable summary). `retry` resends a message stopped
+  // by a 401: its bubble is already there, unless the sign-in started a fresh conversation.
+  const send = async (display: string, payload = display, code = accessCode, retry?: { fresh: boolean }) => {
+    if (!retry || retry.fresh) setMessages((m) => [...m, { role: 'user', text: display }])
     setBusy(true)
     try {
-      const res = await sendChat(payload, sessionId, code, lang)
+      const res = await sendChat(payload, retry?.fresh ? null : sessionId, code, lang)
       setSessionId(res.session_id)
       setLast(res)
       setPending(null)
@@ -104,8 +201,8 @@ export default function App() {
       setMessages((m) => [...m, { role: 'agent', text: res.reply || t.noReply }])
     } catch (e) {
       if (e instanceof AccessCodeError) {
-        setPending(payload)
-        setNeedCode(true)
+        setPending({ display, payload })
+        setAuthNotice('required')
       } else if (e instanceof BusyError) {
         setMessages((m) => [...m, { role: 'agent', text: t.busy }])
       } else {
@@ -133,8 +230,9 @@ export default function App() {
   const submitCode = (code: string) => {
     saveAccessCode(code)
     setAccessCode(code)
-    setNeedCode(false)
-    if (pending) send(pending, pending, code)
+    setAuthNotice(null)
+    setPending(null)
+    if (pending) send(pending.display, pending.payload, code, { fresh: false })
   }
 
   const startPlanning = (message?: string) => {
@@ -190,16 +288,45 @@ export default function App() {
             <button type="button" className="wordmark" onClick={() => goTo('landing')}>
               arrival
             </button>
-            {langSwitch}
+            <div className="nav-actions">
+              <AccountMenu user={user} onSignIn={openSignIn} onSignOut={signOut} />
+              {langSwitch}
+            </div>
           </header>
         )}
-        {needCode && <AccessCodeForm onSubmit={submitCode} />}
+        {authNotice && (
+          <AuthDialog
+            notice={authNotice}
+            clientId={clientId}
+            busy={signingIn}
+            onCredential={onGoogleCredential}
+            onAccessCode={submitCode}
+            onClose={() => setAuthNotice(null)}
+          />
+        )}
         {view === 'landing' && (
-          <Landing nav={langSwitch} hasTrips={hasTrips} onStart={startPlanning} onMyTrips={() => goTo('trips')} />
+          <Landing
+            nav={
+              <>
+                <AccountMenu user={user} onSignIn={openSignIn} onSignOut={signOut} onDark />
+                {langSwitch}
+              </>
+            }
+            hasTrips={hasTrips}
+            onStart={startPlanning}
+            onMyTrips={() => goTo('trips')}
+          />
         )}
         {view === 'trips' && (
           <main>
-            <MyTrips accessCode={accessCode} onNeedCode={askForCode} onNewPlan={() => goTo('plan')} />
+            <MyTrips
+              user={user}
+              accessCode={accessCode}
+              onNeedCode={askToSignIn}
+              onSessionExpired={expireSession}
+              onSignIn={openSignIn}
+              onNewPlan={() => goTo('plan')}
+            />
           </main>
         )}
         {view === 'plan' && (
@@ -214,7 +341,7 @@ export default function App() {
                 editing={editing}
                 browsingFlights={browsingFlights}
                 accessCode={accessCode}
-                onNeedCode={askForCode}
+                onNeedCode={askToSignIn}
                 onConfirmed={onConfirmed}
                 onPick={(n) => send(t.pickOption(n))}
                 onOtherFlights={() => setBrowsingFlights(true)}
@@ -384,27 +511,5 @@ function ConfirmPlanButton(props: {
         </p>
       )}
     </div>
-  )
-}
-
-function AccessCodeForm(props: { onSubmit: (code: string) => void }) {
-  const t = useT()
-  const [code, setCode] = useState('')
-  return (
-    <form
-      className="card card-beige access-code"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (code.trim()) props.onSubmit(code.trim())
-      }}
-    >
-      <label htmlFor="access-code" className="airline">
-        {t.accessCode}
-      </label>
-      <div className="input-pill">
-        <input id="access-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
-        <button type="submit">{t.confirm}</button>
-      </div>
-    </form>
   )
 }

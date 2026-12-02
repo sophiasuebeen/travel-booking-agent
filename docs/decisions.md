@@ -45,7 +45,7 @@ One line per decision: what we chose and why.
 
 ## Saved trips and calendar
 
-- **Plans are drafts until the user confirms.** The agent saves every finished plan as `draft`; the web app's confirm button (`POST /api/plans/{id}/confirm`) marks it `confirmed`. "My trips" lists confirmed plan ids kept in the browser's localStorage, since v1 has no accounts.
+- **Plans are drafts until the user confirms.** The agent saves every finished plan as `draft`; the web app's confirm button (`POST /api/plans/{id}/confirm`) marks it `confirmed`. "My trips" reads the account's confirmed plans from `GET /api/plans` when signed in; without an account (access-code flow) it lists plan ids kept in the browser's localStorage.
 - **Calendar export as .ics, no Google or Apple OAuth.** `GET /api/plans/{id}/calendar.ics` returns the flight, airport ride, hotel stay (all-day) and move-in, in UTC, with reminders 3 hours before departure and a day before move-in. It needs no access code: calendar apps open the URL directly and can't send headers, the plan id is an unguessable UUID, and the file spends no API quota. Google Calendar gets a one-event "add" link for the flight.
 
 
