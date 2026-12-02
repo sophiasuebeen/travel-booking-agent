@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 
 def _require_aware(value: datetime) -> datetime:
@@ -44,7 +44,8 @@ class RankedFlight(BaseModel):
     ride_mid_usd: float
     total_usd: float  # real money: ticket + hotel + ride
     score_usd: float = 0.0  # what we rank by: total + nonstop premium for connecting flights
-    reason: str = ""
+    reason: str = ""  # for the model (English)
+    reason_ko: str = ""  # for the web UI (Korean); same facts as `reason`
 
     def summary(self) -> str:
         """One line for the model."""
@@ -69,6 +70,7 @@ class HotelOption(BaseModel):
     rating: float | None = None
     booking_url: str | None = None
 
+    @computed_field  # included in JSON for the web UI
     @property
     def total_usd(self) -> float:
         return self.nightly_usd * self.nights
@@ -95,6 +97,7 @@ class RideEstimate(BaseModel):
     destination: str = ""
     deeplink: str
 
+    @computed_field  # included in JSON for the web UI
     @property
     def mid_usd(self) -> float:
         return (self.low_usd + self.high_usd) / 2
@@ -130,6 +133,7 @@ class ArrivalPlan(BaseModel):
     hotel: HotelOption | None  # None when arriving on move-in day
     ride: RideEstimate
 
+    @computed_field  # included in JSON for the web UI
     @property
     def total_usd(self) -> float:
         hotel = self.hotel.total_usd if self.hotel else 0.0

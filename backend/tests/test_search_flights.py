@@ -236,6 +236,7 @@ def test_preferred_airlines_get_their_own_best_option_with_the_extra_cost():
     assert [r.flight.flight_number for r in preferred] == ["YP 131", "KE 81"]  # one per airline, cheapest first
     assert "$200 more in total than option 1" in preferred[0].reason
     assert "$300 more in total than option 1" in preferred[1].reason
+    assert preferred[0].reason_ko == "선호 항공사 · 1번보다 총 $200 더 · 직항"
     assert "direct" in preferred[0].reason
 
 

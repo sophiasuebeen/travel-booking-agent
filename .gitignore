@@ -13,3 +13,4 @@ CLAUDE.md
 
 *.egg-info/
 .adk/
+.playwright-mcp/

@@ -34,12 +34,12 @@ class FakeEvent:
         return True
 
 
-def fake_runner(sessions, reply, state_delta):
-    async def run_async(*, user_id, session_id, new_message):
+def fake_runner(sessions, reply, tool_state):
+    async def run_async(*, user_id, session_id, new_message, state_delta=None):
         # Tools change state through events; record one the same way ADK does.
         session = await sessions.get_session(app_name="arrival", user_id=user_id, session_id=session_id)
         await sessions.append_event(
-            session, Event(author="arrival", invocation_id="test", actions=EventActions(state_delta=state_delta))
+            session, Event(author="arrival", invocation_id="test", actions=EventActions(state_delta=tool_state))
         )
         yield FakeEvent(reply)
 

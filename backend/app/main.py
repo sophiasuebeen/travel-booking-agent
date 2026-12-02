@@ -7,10 +7,12 @@ import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from google.adk.runners import Runner
 from google.adk.sessions import BaseSessionService, DatabaseSessionService, InMemorySessionService
 from google.genai import types
@@ -18,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.agent import state as S
-from app.agent.agent import root_agent
+from app.agent.agent import CLIENT, root_agent
 from app.db import SessionLocal, database_url
 from app.db_models import Plan
 from app.providers import cache
@@ -81,7 +83,9 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
 
     message = types.Content(role="user", parts=[types.Part(text=body.message)])
     reply = []
-    async for event in runner.run_async(user_id=USER_ID, session_id=session.id, new_message=message):
+    async for event in runner.run_async(
+        user_id=USER_ID, session_id=session.id, new_message=message, state_delta={CLIENT: "web"}
+    ):
         for call in event.get_function_calls():
             log.info("session=%s tool=%s args=%s", session.id, call.name, dict(call.args or {}))
         if event.is_final_response() and event.content and event.content.parts:
@@ -138,3 +142,10 @@ def health() -> JSONResponse:
     healthy = checks["database"] == "ok"
     status = "ok" if healthy and checks["redis"] == "ok" else ("degraded" if healthy else "down")
     return JSONResponse({"status": status, **checks}, status_code=200 if healthy else 503)
+
+
+# Serve the built web app (web/dist) from the same origin in production.
+# Registered last so /api and /health take precedence.
+WEB_DIST = Path(os.environ.get("WEB_DIST", Path(__file__).resolve().parents[2] / "web" / "dist"))
+if WEB_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

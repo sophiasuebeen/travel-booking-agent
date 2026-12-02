@@ -150,6 +150,7 @@ def preferred_picks(
     for r in top:
         if operated_by(r.flight, preferred):
             r.reason = f"{r.reason} Preferred airline.".strip()
+            r.reason_ko = " · ".join(filter(None, [r.reason_ko, "선호 항공사"]))
     for airline in preferred:
         if any(operated_by(r.flight, [airline]) for r in top):
             continue  # already visible
@@ -158,9 +159,12 @@ def preferred_picks(
             continue
         diff = best.total_usd - top[0].total_usd
         notes = [f"Preferred airline; ${diff:.0f} more in total than option 1"]
+        notes_ko = [f"선호 항공사 · 1번보다 총 ${diff:.0f} 더"]
         if best.flight.is_direct:
             notes.append("direct")
+            notes_ko.append("직항")
         best.reason = "; ".join(notes) + "."
+        best.reason_ko = " · ".join(notes_ko)
         picks.append(best)
     picks.sort(key=lambda r: r.total_usd)
     return picks[:MAX_PREFERRED]
@@ -201,28 +205,34 @@ def _add_reasons(top: list[RankedFlight], all_ranked: list[RankedFlight], direct
     cheapest_ticket = min(all_ranked, key=lambda r: r.flight.price_usd)
     cheapest_total = min(all_ranked, key=lambda r: r.total_usd)
     for i, r in enumerate(top):
-        notes = []
+        notes, notes_ko = [], []
         if i == 0:
             if r is cheapest_total or r.total_usd <= cheapest_total.total_usd:
                 notes.append("lowest total cost")
+                notes_ko.append("총비용이 가장 낮아요")
             elif r.flight.is_direct and direct_premium_usd > 0:
                 extra = r.total_usd - cheapest_total.total_usd
                 notes.append(
                     f"nonstop; ${extra:.0f} more than the cheapest option, within the ${direct_premium_usd:.0f} "
                     "you'd pay for nonstop"
                 )
+                notes_ko.append(f"직항 · 가장 싼 옵션보다 ${extra:.0f} 비싸지만 직항 예산 ${direct_premium_usd:.0f} 안")
         if r is not cheapest_ticket:
             ticket_diff = r.flight.price_usd - cheapest_ticket.flight.price_usd
             total_diff = cheapest_ticket.total_usd - r.total_usd
+            fewer = cheapest_ticket.hotel_nights - r.hotel_nights
             if ticket_diff > 0 and total_diff > 0:
                 notes.append(
                     f"ticket ${ticket_diff:.0f} more than the cheapest fare but ${total_diff:.0f} "
-                    f"less overall ({cheapest_ticket.hotel_nights - r.hotel_nights} fewer hotel night(s))"
+                    f"less overall ({fewer} fewer hotel night(s))"
                 )
+                notes_ko.append(f"최저가 항공권보다 ${ticket_diff:.0f} 비싸지만 호텔 {fewer}박이 줄어 총 ${total_diff:.0f} 절약")
         if r.flight.is_direct and not any(n.startswith("nonstop") for n in notes):
             notes.append("direct")
+            notes_ko.append("직항")
         text = "; ".join(notes)
         r.reason = f"{text[0].upper()}{text[1:]}." if text else ""
+        r.reason_ko = " · ".join(notes_ko)
 
 
 def search_flights(trip: TripParams, *, fetch: Fetcher = fetch_flights, **filters) -> list[RankedFlight]:

@@ -183,3 +183,10 @@ def test_ride_goes_to_the_chosen_hotel(ctx):
     assert ctx.state[S.PLAN]["ride"]["destination"].startswith(hotel_name)
     assert any(f"Arrive at {hotel_name}" in line for line in plan["itinerary"])
     assert "Washington" not in plan["booking_links"]["ride"]
+
+
+def test_web_client_gets_the_short_reply_note():
+    from app.agent.agent import instruction
+
+    assert "## Web app" not in instruction(SimpleNamespace(state={}))
+    assert "## Web app" in instruction(SimpleNamespace(state={"client": "web"}))

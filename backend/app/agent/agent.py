@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
+from google.genai import types
 
 from app.agent.tools import choose_flight, confirm_plan, find_flights, set_trip_details
 
@@ -14,12 +15,38 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 INSTRUCTION_TEMPLATE = (Path(__file__).parent / "prompts" / "instruction.md").read_text()
 
 
-def instruction(_ctx=None) -> str:
+CLIENT = "client"  # session state key; the web app sets it to "web"
+
+WEB_CLIENT_NOTE = """
+## Web app
+The screen already shows flights, hotels, the ride and the final plan as cards with every detail.
+Don't list options, itinerary lines or links in your reply. In two or three short sentences, say why
+option 1 is first (from the tool's reason), mention any preferred-airline options, and ask the user
+to pick a card or say its number.
+"""
+
+
+def instruction(ctx=None) -> str:
     """Built per turn so the model always knows today's date (otherwise it guesses past years)."""
     today = datetime.now(ZoneInfo("Asia/Seoul")).date()
-    return INSTRUCTION_TEMPLATE.replace("{today}", f"{today:%A, %Y-%m-%d}")
+    text = INSTRUCTION_TEMPLATE.replace("{today}", f"{today:%A, %Y-%m-%d}")
+    if ctx is not None and ctx.state.get(CLIENT) == "web":
+        text += WEB_CLIENT_NOTE
+    return text
+
+
 # Flash-lite by default: on the free tier the larger Flash models often return 503 under load.
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# The agent mostly relays tool results, so deep reasoning isn't needed. LOW cut a
+# typical call from ~7s to ~2s on gemini-3.8-flash. Set GEMINI_THINKING=default to skip.
+THINKING = os.environ.get("GEMINI_THINKING", "LOW")
+# Most calls finish in 2-8s, but some hang for 45s+. Cut a slow call and retry: a fresh
+# attempt is usually fast. A timeout does trigger the retry (checked on 2026-12-02).
+TIMEOUT_S = float(os.environ.get("GEMINI_TIMEOUT_S", "20"))
+HTTP_OPTIONS = types.HttpOptions(
+    timeout=int(TIMEOUT_S * 1000),
+    retry_options=types.HttpRetryOptions(attempts=3, initial_delay=0.5, max_delay=2),
+)
 
 root_agent = LlmAgent(
     name="arrival",
@@ -27,4 +54,8 @@ root_agent = LlmAgent(
     description="Plans a student's arrival in New York around their dorm move-in date.",
     instruction=instruction,
     tools=[set_trip_details, find_flights, choose_flight, confirm_plan],
+    generate_content_config=types.GenerateContentConfig(
+        http_options=HTTP_OPTIONS,
+        thinking_config=None if THINKING == "default" else types.ThinkingConfig(thinking_level=THINKING),
+    ),
 )
