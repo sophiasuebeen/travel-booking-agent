@@ -856,7 +856,16 @@ button.card:focus-visible {
 }
 
 .route-banner .photo {
-  object-position: center 62%;
+  object-position: center 45%;
+}
+
+.hero-slide {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.hero-slide-on {
+  opacity: 1;
 }
 
 /* Dark overlay so white text on photos keeps 4.5:1 contrast. */
@@ -1388,7 +1397,8 @@ button.card:focus-visible {
     animation: none;
   }
   .route-fill,
-  .pin-core {
+  .pin-core,
+  .hero-slide {
     transition: none;
   }
 }

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
-import street from '../assets/photos/ny-street.jpg'
 import airportWindow from '../assets/photos/airport-window.jpg'
 import blueHour from '../assets/photos/nyc-blue-hour.jpg'
+import { HeroPhotos } from './HeroPhotos'
 import { RoutePin } from './RoutePin'
 
 // Text with \n line breaks.
@@ -30,7 +30,7 @@ export function Landing(props: {
   return (
     <div className="landing">
       <header className="hero">
-        <img src={street} alt="" className="photo" />
+        <HeroPhotos />
         <div className="photo-dim photo-dim-left" />
         <div className="photo-dim photo-dim-nav" />
         <svg viewBox="0 0 1400 720" preserveAspectRatio="xMidYMid slice" aria-hidden className="hero-art">

@@ -1,7 +1,7 @@
 import type { Stage } from '../api'
 import { useT } from '../i18n'
 import { FORM_STEPS, shortDay, stepsDone, type TripDraft } from '../trip'
-import dormRoom from '../assets/photos/dorm-room.jpg'
+import airportGate from '../assets/photos/airport-gate.jpg'
 import { RoutePin } from './RoutePin'
 
 const ROUTE =
@@ -49,7 +49,7 @@ export function RouteBanner(props: {
 
   return (
     <section className="route-banner" aria-label={t.planEyebrow}>
-      <img src={dormRoom} alt="" className="photo" />
+      <img src={airportGate} alt="" className="photo" />
       <div className="photo-dim photo-dim-left" />
       <svg viewBox="0 0 1400 260" preserveAspectRatio="xMaxYMid slice" aria-hidden className="route-banner-art">
         <path d={ROUTE} className="route-track" pathLength={1} />
