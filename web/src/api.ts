@@ -62,6 +62,22 @@ export type ChatResponse = {
   plan_id: string | null
 }
 
+export type School = { key: string; name: string; address: string; logo_url: string | null }
+
+export async function fetchSchools(): Promise<School[]> {
+  const res = await fetch('/api/schools')
+  if (!res.ok) throw new Error(`schools failed: ${res.status}`)
+  return res.json()
+}
+
+export async function fetchDepartureRange(
+  moveIn: string,
+): Promise<{ date_from: string; date_to: string; max_days: number }> {
+  const res = await fetch(`/api/departure-range?move_in=${moveIn}`)
+  if (!res.ok) throw new Error(`range failed: ${res.status}`)
+  return res.json()
+}
+
 export class AccessCodeError extends Error {}
 
 const CODE_KEY = 'arrival-access-code'

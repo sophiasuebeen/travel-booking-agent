@@ -1,15 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AccessCodeError, saveAccessCode, savedAccessCode, sendChat, type ChatResponse } from './api'
 import { ChatPanel, type Message } from './components/ChatPanel'
 import { FlightCard } from './components/FlightCard'
 import { HotelCard, RideCard } from './components/HotelCard'
 import { PlanTimeline } from './components/PlanTimeline'
+import { TripForm, type TripFormValue } from './components/TripForm'
 
 const GREETING: Message = {
   role: 'agent',
   text:
     '안녕하세요! 학교 입주일에 맞춰 뉴욕 도착 일정을 짜 드릴게요.\n' +
-    '인천에서 출발 가능한 날짜, 기숙사 입주 날짜·시간, 큰 캐리어 개수를 알려주세요.',
+    '오른쪽에서 입주일을 고르거나, 여기에 "1월 18일 입주, 캐리어 2개"처럼 말해 주세요.',
 }
 
 export default function App() {
@@ -21,18 +22,20 @@ export default function App() {
   const [needCode, setNeedCode] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
 
-  const send = async (text: string, code = accessCode) => {
-    if (!pending) setMessages((m) => [...m, { role: 'user', text }])
+  // `display` goes in the chat bubble; `payload` is what the agent receives (the form sends a
+  // structured line, but the user sees a readable summary).
+  const send = async (display: string, payload = display, code = accessCode) => {
+    if (!pending) setMessages((m) => [...m, { role: 'user', text: display }])
     setBusy(true)
     try {
-      const res = await sendChat(text, sessionId, code)
+      const res = await sendChat(payload, sessionId, code)
       setSessionId(res.session_id)
       setLast(res)
       setPending(null)
       setMessages((m) => [...m, { role: 'agent', text: res.reply || '(응답 없음)' }])
     } catch (e) {
       if (e instanceof AccessCodeError) {
-        setPending(text)
+        setPending(payload)
         setNeedCode(true)
       } else {
         setMessages((m) => [...m, { role: 'agent', text: '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' }])
@@ -42,11 +45,17 @@ export default function App() {
     }
   }
 
+  // The form is long; when the stage changes, bring the new cards into view.
+  const stage = last?.stage
+  useEffect(() => {
+    if (stage) window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [stage])
+
   const submitCode = (code: string) => {
     saveAccessCode(code)
     setAccessCode(code)
     setNeedCode(false)
-    if (pending) send(pending, code)
+    if (pending) send(pending, pending, code)
   }
 
   return (
@@ -57,20 +66,29 @@ export default function App() {
       </header>
       {needCode && <AccessCodeForm onSubmit={submitCode} />}
       <main className="layout">
-        <ChatPanel messages={messages} busy={busy} onSend={send} />
-        <Results data={last} busy={busy} onPick={(n) => send(`${n}번으로 할게요`)} />
+        <ChatPanel messages={messages} busy={busy} onSend={(text) => send(text)} />
+        <Results
+          data={last}
+          busy={busy}
+          onPick={(n) => send(`${n}번으로 할게요`)}
+          onTripForm={(v) => send(v.display, v.payload)}
+        />
       </main>
     </div>
   )
 }
 
-function Results(props: { data: ChatResponse | null; busy: boolean; onPick: (n: number) => void }) {
+function Results(props: {
+  data: ChatResponse | null
+  busy: boolean
+  onPick: (n: number) => void
+  onTripForm: (v: TripFormValue) => void
+}) {
   const d = props.data
   if (!d || d.stage === 'collecting') {
     return (
-      <section className="results empty" aria-label="Results">
-        <h1 className="headline">항공권 가격이 아니라 도착부터 입주까지의 총비용으로 비교해요.</h1>
-        <p className="muted">항공권 + 입주 전 호텔 + 공항 이동을 합쳐서, 학교 일정에 맞는 플랜을 찾아요.</p>
+      <section className="results" aria-label="Trip details">
+        <TripForm disabled={props.busy} onSubmit={props.onTripForm} />
       </section>
     )
   }

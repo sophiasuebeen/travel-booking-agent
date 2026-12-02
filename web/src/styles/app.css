@@ -333,6 +333,157 @@ button.card:focus-visible {
   margin-bottom: 16px;
 }
 
+/* --- trip form --- */
+
+.trip-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trip-form .headline {
+  font-size: 30px;
+}
+
+.trip-form fieldset {
+  margin: 0;
+}
+
+.step {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.block {
+  display: block;
+}
+
+.school-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.school {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.school-on {
+  border-color: var(--color-text);
+}
+
+.badge,
+.school-logo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  background: var(--color-card-dark);
+  color: var(--color-bg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.school-logo {
+  object-fit: contain;
+  background: var(--color-bg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+.row select {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper button,
+.chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-text-tertiary);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-on {
+  background: var(--color-card-dark);
+  border-color: var(--color-card-dark);
+  color: var(--color-bg);
+}
+
+.primary {
+  min-height: 52px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-card-dark);
+  color: var(--color-bg);
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  background: var(--color-text-tertiary);
+  cursor: default;
+}
+
+/* react-day-picker, themed with our tokens */
+.rdp-root {
+  --rdp-accent-color: var(--color-accent);
+  --rdp-accent-background-color: var(--color-card-beige);
+  --rdp-day_button-border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+}
+
 /* --- mobile --- */
 
 @media (max-width: 860px) {

@@ -12,7 +12,7 @@ Students flying Seoul → New York plan around dates the school sets: move-in da
 
 ## What it does
 
-1. Asks in plain language for departure dates, move-in date and time, suitcases, preferred airlines and how much more they'd pay for nonstop.
+1. Asks for the school and move-in date (a short form with calendars, or plain chat). Departure dates default to the 7 days ending on move-in day and can be changed; suitcases, preferred airlines and a nonstop budget are optional.
 2. Searches real flights (Google Flights via SerpApi) for every day in the range, drops anything that misses move-in, and ranks by **flight + hotel nights + ride**.
 3. Shows the best flight on each preferred airline (e.g. Korean Air, Air Premia) next to the top picks, with its extra cost.
 4. Finds hotels within walking distance of school and estimates the airport ride as a range.
