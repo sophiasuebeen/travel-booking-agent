@@ -32,9 +32,22 @@ a {
 
 .nav {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 16px;
   margin-bottom: 24px;
+}
+
+.lang-switch {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.lang-switch .chip {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
 }
 
 .wordmark {

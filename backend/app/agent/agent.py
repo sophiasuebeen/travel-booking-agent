@@ -18,6 +18,8 @@ INSTRUCTION_TEMPLATE = (Path(__file__).parent / "prompts" / "instruction.md").re
 
 
 CLIENT = "client"  # session state key; the web app sets it to "web"
+LANG = "lang"  # session state key; "ko" or "en", picked in the web app
+LANGUAGE_NAMES = {"ko": "Korean", "en": "English"}
 
 WEB_CLIENT_NOTE = """
 ## Web app
@@ -35,6 +37,12 @@ def instruction(ctx=None) -> str:
     text = INSTRUCTION_TEMPLATE.replace("{today}", f"{today:%A, %Y-%m-%d}").replace("{schools}", schools)
     if ctx is not None and ctx.state.get(CLIENT) == "web":
         text += WEB_CLIENT_NOTE
+    language = LANGUAGE_NAMES.get(ctx.state.get(LANG)) if ctx is not None else None
+    if language:
+        text += (
+            f"\n## Language\nThe user chose {language} in the app. Reply in {language}, even if a "
+            "message is in another language (form messages are always in English).\n"
+        )
     return text
 
 

@@ -233,3 +233,11 @@ def test_fallback_model_answers_when_the_main_model_fails(monkeypatch):
     # If the fallback itself fails, don't loop.
     failed = LlmRequest(model=fallback.FALLBACK_MODEL)
     assert asyncio.run(fallback.use_fallback_model(None, failed, TimeoutError())) is None
+
+
+def test_language_choice_is_added_to_the_instruction():
+    from app.agent.agent import instruction
+
+    assert "Reply in English" in instruction(SimpleNamespace(state={"client": "web", "lang": "en"}))
+    assert "Reply in Korean" in instruction(SimpleNamespace(state={"client": "web", "lang": "ko"}))
+    assert "## Language" not in instruction(SimpleNamespace(state={}))

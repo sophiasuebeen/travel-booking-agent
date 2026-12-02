@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useT } from '../i18n'
 import { ChatInputPill } from './ChatInputPill'
 
 export type Message = { role: 'user' | 'agent'; text: string }
@@ -30,6 +31,7 @@ export function ChatPanel(props: {
   busy: boolean
   onSend: (text: string) => void
 }) {
+  const t = useT()
   const bottom = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Braces matter: newer browsers return a Promise from scrollIntoView, and React
@@ -45,7 +47,7 @@ export function ChatPanel(props: {
             {m.text.split('\n').map(renderInline)}
           </div>
         ))}
-        {props.busy && <div className="bubble bubble-agent bubble-typing">찾아보는 중…</div>}
+        {props.busy && <div className="bubble bubble-agent bubble-typing">{t.thinking}</div>}
         <div ref={bottom} />
       </div>
       <ChatInputPill disabled={props.busy} onSend={props.onSend} />

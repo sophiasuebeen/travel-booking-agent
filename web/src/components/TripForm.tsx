@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { DayPicker, type DateRange } from 'react-day-picker'
-import { ko } from 'react-day-picker/locale'
+import { enUS, ko } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
 import { fetchDepartureRange, fetchSchools, type School } from '../api'
+import { AIRLINE_CHOICES, useLang, useT } from '../i18n'
 
-const AIRLINES = ['대한항공', '에어프레미아', '아시아나']
 const NONSTOP_BUDGETS = [0, 100, 200, 300]
 const MOVE_IN_TIMES = Array.from({ length: 13 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`)
 
@@ -15,7 +15,7 @@ const fromIso = (s: string) => {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
-const short = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`
+const short = (d: Date, weekdays: string) => `${d.getMonth() + 1}/${d.getDate()}(${weekdays[d.getDay()]})`
 const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1
 
 export type TripFormValue = { display: string; payload: string }
@@ -27,6 +27,10 @@ const matches = (s: School, q: string) => {
 }
 
 export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue) => void }) {
+  const t = useT()
+  const lang = useLang()
+  const locale = lang === 'ko' ? ko : enUS
+  const day = (d: Date) => short(d, t.weekdays)
   const [schools, setSchools] = useState<School[]>([])
   const [school, setSchool] = useState<School | null>(null)
   const [schoolQuery, setSchoolQuery] = useState('')
@@ -69,13 +73,14 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
   const ready = school && moveIn && range?.from && range?.to
   const submit = () => {
     if (!ready || !range?.from || !range.to || !moveIn || !school) return
+    const airlineLabels = AIRLINE_CHOICES.filter((a) => airlines.includes(a.value)).map((a) => a[lang])
     const display = [
       school.key,
-      `입주 ${short(moveIn)} ${moveInTime}`,
-      `출발 ${short(range.from)}~${short(range.to)}`,
-      `캐리어 ${bags}개`,
-      airlines.length ? `선호: ${airlines.join(', ')}` : '선호 항공사 없음',
-      budget ? `직항이면 +$${budget}까지` : '직항 추가 예산 없음',
+      t.summary.moveIn(day(moveIn), moveInTime),
+      t.summary.depart(day(range.from), day(range.to)),
+      t.summary.bags(bags),
+      airlineLabels.length ? t.summary.airlines(airlineLabels.join(', ')) : t.summary.noAirlines,
+      budget ? t.summary.budget(budget) : t.summary.noBudget,
     ].join(' · ')
     const payload =
       `[trip form] school=${school.key}; move_in_date=${toIso(moveIn)}; move_in_time=${moveInTime}; ` +
@@ -86,18 +91,18 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
 
   return (
     <div className="trip-form">
-      <h1 className="headline">입주일만 알려주세요. 도착부터 입주까지 총비용으로 비교해 드릴게요.</h1>
+      <h1 className="headline">{t.formHeadline}</h1>
 
       <fieldset className="card">
-        <legend className="step">1 · 학교</legend>
-        {schools.length === 0 && <p className="muted">학교 목록을 불러오는 중…</p>}
+        <legend className="step">{t.stepSchool}</legend>
+        {schools.length === 0 && <p className="muted">{t.loadingSchools}</p>}
         <label className="visually-hidden" htmlFor="school-search">
-          학교 검색
+          {t.schoolSearch}
         </label>
         <input
           id="school-search"
           className="search"
-          placeholder="학교 이름 검색 (예: UCLA, 버클리)"
+          placeholder={t.schoolSearchPlaceholder}
           value={schoolQuery}
           onChange={(e) => setSchoolQuery(e.target.value)}
         />
@@ -118,21 +123,21 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
             </button>
           ))}
         </div>
-        <p className="muted">한국 유학생이 많은 미국 학교 {schools.length}곳을 지원해요.</p>
+        <p className="muted">{t.schoolsSupported(schools.length)}</p>
       </fieldset>
 
       <fieldset className="card">
-        <legend className="step">2 · 기숙사 입주일</legend>
+        <legend className="step">{t.stepMoveIn}</legend>
         <DayPicker
           mode="single"
-          locale={ko}
+          locale={locale}
           selected={moveIn}
           onSelect={pickMoveIn}
           disabled={{ before: today }}
           defaultMonth={moveIn ?? today}
         />
         <label className="row">
-          <span>입주 시작 시간</span>
+          <span>{t.moveInTime}</span>
           <select value={moveInTime} onChange={(e) => setMoveInTime(e.target.value)}>
             {MOVE_IN_TIMES.map((t) => (
               <option key={t}>{t}</option>
@@ -143,14 +148,12 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
 
       {moveIn && range?.from && (
         <fieldset className="card">
-          <legend className="step">3 · 인천 출발 가능 날짜</legend>
-          <p className="muted">
-            입주일까지 {maxDays}일을 기본으로 잡았어요. 다른 날을 눌러 다시 고를 수 있어요 (최대 {maxDays}일).
-          </p>
+          <legend className="step">{t.stepDeparture}</legend>
+          <p className="muted">{t.departureHint(maxDays)}</p>
           <DayPicker
             key={toIso(moveIn)} // remount so the calendar opens on the new default range
             mode="range"
-            locale={ko}
+            locale={locale}
             numberOfMonths={range.from.getMonth() === moveIn.getMonth() ? 1 : 2}
             selected={range}
             onSelect={setRange}
@@ -161,44 +164,44 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
           />
           {range.to && (
             <p className="airline">
-              {short(range.from)} ~ {short(range.to)} · {daysBetween(range.from, range.to)}일
+              {day(range.from)} ~ {day(range.to)} · {t.days(daysBetween(range.from, range.to))}
             </p>
           )}
         </fieldset>
       )}
 
       <fieldset className="card">
-        <legend className="step">4 · 짐과 선호</legend>
+        <legend className="step">{t.stepPrefs}</legend>
         <div className="row">
-          <span>큰 캐리어</span>
+          <span>{t.suitcases}</span>
           <span className="stepper">
-            <button type="button" onClick={() => setBags((b) => Math.max(0, b - 1))} aria-label="캐리어 줄이기">
+            <button type="button" onClick={() => setBags((b) => Math.max(0, b - 1))} aria-label={t.fewerBags}>
               −
             </button>
-            <span aria-live="polite">{bags}개</span>
-            <button type="button" onClick={() => setBags((b) => Math.min(6, b + 1))} aria-label="캐리어 늘리기">
+            <span aria-live="polite">{t.bagCount(bags)}</span>
+            <button type="button" onClick={() => setBags((b) => Math.min(6, b + 1))} aria-label={t.moreBags}>
               +
             </button>
           </span>
         </div>
         <div className="row wrap">
-          <span>선호 항공사</span>
+          <span>{t.preferredAirlines}</span>
           <span className="chips">
-            {AIRLINES.map((a) => (
+            {AIRLINE_CHOICES.map((a) => (
               <button
-                key={a}
+                key={a.value}
                 type="button"
-                className={`chip ${airlines.includes(a) ? 'chip-on' : ''}`}
-                aria-pressed={airlines.includes(a)}
-                onClick={() => toggleAirline(a)}
+                className={`chip ${airlines.includes(a.value) ? 'chip-on' : ''}`}
+                aria-pressed={airlines.includes(a.value)}
+                onClick={() => toggleAirline(a.value)}
               >
-                {a}
+                {a[lang]}
               </button>
             ))}
           </span>
         </div>
         <div className="row wrap">
-          <span>직항이면 총 얼마까지 더?</span>
+          <span>{t.nonstopBudget}</span>
           <span className="chips">
             {NONSTOP_BUDGETS.map((b) => (
               <button
@@ -208,7 +211,7 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
                 aria-pressed={budget === b}
                 onClick={() => setBudget(b)}
               >
-                {b === 0 ? '상관없음' : `+$${b}`}
+                {b === 0 ? t.noPreference : `+$${b}`}
               </button>
             ))}
           </span>
@@ -216,9 +219,9 @@ export function TripForm(props: { disabled: boolean; onSubmit: (v: TripFormValue
       </fieldset>
 
       <button type="button" className="primary" disabled={!ready || props.disabled} onClick={submit}>
-        항공편 찾기
+        {t.findFlights}
       </button>
-      <p className="muted">채팅으로 말해도 돼요. 예: "1월 18일 입주, 캐리어 2개"</p>
+      <p className="muted">{t.chatHint}</p>
     </div>
   )
 }

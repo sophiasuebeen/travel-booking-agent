@@ -1,25 +1,31 @@
 import { localTime, usd, type Plan } from '../api'
+import { useT } from '../i18n'
 
 export function PlanTimeline(props: { plan: Plan }) {
+  const t = useT()
   const { flight: f, hotel, ride, total_usd } = props.plan
   const steps = [
-    { title: `${f.destination} 도착`, detail: `${f.airline} ${f.flight_number}`, when: `${localTime(f.arrives_at)} 현지 시각` },
     {
-      title: `${ride.vehicle}로 이동`,
-      detail: `${hotel ? hotel.name : '학교'}까지 · ${usd(ride.low_usd)}–${usd(ride.high_usd)}`,
-      when: `약 ${ride.duration_min}분`,
+      title: t.landAt(f.destination),
+      detail: `${f.airline} ${f.flight_number}`,
+      when: t.localTimeLabel(localTime(f.arrives_at, t.weekdays)),
     },
-    ...(hotel ? [{ title: `${hotel.name}`, detail: `${hotel.nights}박 · ${usd(hotel.total_usd)}`, when: '' }] : []),
-    { title: '기숙사 입주', detail: 'Move-in', when: '' },
+    {
+      title: t.rideTo(ride.vehicle),
+      detail: t.rideToDetail(hotel?.name ?? null, `${usd(ride.low_usd)}–${usd(ride.high_usd)}`),
+      when: t.minutesAbout(ride.duration_min),
+    },
+    ...(hotel ? [{ title: `${hotel.name}`, detail: t.hotelNights(hotel.nights, usd(hotel.total_usd)), when: '' }] : []),
+    { title: t.moveIn, detail: '', when: '' },
   ]
 
   return (
     <div className="plan">
       <div className="card card-dark plan-total">
-        <div className="muted-on-dark">예상 총비용</div>
+        <div className="muted-on-dark">{t.estTotalCost}</div>
         <div className="big-number">{usd(total_usd)}</div>
         <div className="muted-on-dark">
-          항공 {usd(f.price_usd)} + 호텔 {usd(hotel?.total_usd ?? 0)} + 이동 ~{usd(ride.mid_usd)}
+          {t.breakdown(usd(f.price_usd), usd(hotel?.total_usd ?? 0), usd(ride.mid_usd))}
         </div>
       </div>
 
@@ -41,19 +47,19 @@ export function PlanTimeline(props: { plan: Plan }) {
       <div className="links">
         {f.booking_url && (
           <a className="link-pill" href={f.booking_url} target="_blank" rel="noreferrer">
-            항공권 보기
+            {t.viewFlight}
           </a>
         )}
         {hotel?.booking_url && (
           <a className="link-pill" href={hotel.booking_url} target="_blank" rel="noreferrer">
-            호텔 보기
+            {t.viewHotel}
           </a>
         )}
         <a className="link-pill" href={ride.deeplink} target="_blank" rel="noreferrer">
-          Uber 열기
+          {t.openUber}
         </a>
       </div>
-      <p className="reason">예약은 각 판매처에서 직접 해요. 가격은 바뀔 수 있어요.</p>
+      <p className="reason">{t.bookingNote}</p>
     </div>
   )
 }

@@ -107,11 +107,16 @@ export function saveAccessCode(code: string) {
   }
 }
 
-export async function sendChat(message: string, sessionId: string | null, accessCode: string): Promise<ChatResponse> {
+export async function sendChat(
+  message: string,
+  sessionId: string | null,
+  accessCode: string,
+  lang: 'ko' | 'en',
+): Promise<ChatResponse> {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Access-Code': accessCode },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({ message, session_id: sessionId, lang }),
   })
   if (res.status === 401) throw new AccessCodeError('access code required')
   if (res.status === 503) throw new BusyError('assistant busy')
@@ -121,11 +126,11 @@ export async function sendChat(message: string, sessionId: string | null, access
 
 // Show the wall-clock time written in the ISO string (the airport's local time).
 // Converting through Date would show it in the browser's time zone instead.
-export const localTime = (iso: string) => {
+export const localTime = (iso: string, weekdays = '일월화수목금토') => {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
   if (!m) return iso
   const [, y, mo, d, h, mi] = m
-  const weekday = '일월화수목금토'[new Date(Date.UTC(+y, +mo - 1, +d)).getUTCDay()]
+  const weekday = weekdays[new Date(Date.UTC(+y, +mo - 1, +d)).getUTCDay()]
   return `${+mo}/${+d}(${weekday}) ${h}:${mi}`
 }
 

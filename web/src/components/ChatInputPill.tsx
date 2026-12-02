@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useT } from '../i18n'
 
 export function ChatInputPill(props: { disabled: boolean; onSend: (text: string) => void }) {
+  const t = useT()
   const [text, setText] = useState('')
 
   const submit = (e: React.FormEvent) => {
@@ -14,17 +16,17 @@ export function ChatInputPill(props: { disabled: boolean; onSend: (text: string)
   return (
     <form className="input-pill" onSubmit={submit}>
       <label className="visually-hidden" htmlFor="chat-input">
-        메시지
+        {t.message}
       </label>
       <input
         id="chat-input"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="예: 1월 15~16일 인천 출발, NYU move-in 1월 18일 10시"
+        placeholder={t.chatPlaceholder}
         autoComplete="off"
       />
       <button type="submit" disabled={props.disabled || !text.trim()}>
-        보내기
+        {t.send}
       </button>
     </form>
   )

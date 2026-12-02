@@ -129,3 +129,10 @@ def test_agent_failure_returns_503_not_500(client):
     client.app.state.runner = SimpleNamespace(run_async=run_async)
     res = client.post("/api/chat", json={"message": "hi"})
     assert res.status_code == 503
+
+
+def test_chat_accepts_a_language_and_rejects_unknown_ones(client):
+    app = client.app
+    app.state.runner = fake_runner(app.state.sessions, "Hi!", {})
+    assert client.post("/api/chat", json={"message": "hi", "lang": "en"}).status_code == 200
+    assert client.post("/api/chat", json={"message": "hi", "lang": "fr"}).status_code == 422

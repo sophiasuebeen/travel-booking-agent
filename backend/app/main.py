@@ -19,11 +19,13 @@ from fastapi.staticfiles import StaticFiles
 from google.adk.runners import Runner
 from google.adk.sessions import BaseSessionService, DatabaseSessionService, InMemorySessionService
 from google.genai import types
+from typing import Literal
+
 from pydantic import BaseModel
 from sqlalchemy import text
 
 from app.agent import state as S
-from app.agent.agent import CLIENT, root_agent
+from app.agent.agent import CLIENT, LANG, root_agent
 from app.db import SessionLocal, database_url
 from app.db_models import Plan
 from app.providers import cache
@@ -74,6 +76,7 @@ def require_access_code(x_access_code: str | None = Header(default=None)) -> Non
 class ChatRequest(BaseModel):
     message: str
     session_id: str | None = None
+    lang: Literal["ko", "en"] | None = None  # the language picked in the web app
 
 
 class ChatResponse(BaseModel):
@@ -102,7 +105,10 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
     reply = []
     try:
         async for event in runner.run_async(
-            user_id=USER_ID, session_id=session.id, new_message=message, state_delta={CLIENT: "web"}
+            user_id=USER_ID,
+            session_id=session.id,
+            new_message=message,
+            state_delta={CLIENT: "web", **({LANG: body.lang} if body.lang else {})},
         ):
             for call in event.get_function_calls():
                 log.info("session=%s tool=%s args=%s", session.id, call.name, dict(call.args or {}))
