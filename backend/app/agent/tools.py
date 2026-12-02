@@ -51,7 +51,8 @@ def set_trip_details(
 
     Args:
         date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD.
-        date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. At most 7 days after date_from.
+        date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. At most 6 days after date_from
+            (7 departure days counting both ends, e.g. 2027-01-04..2027-01-10).
         move_in_date: Dorm move-in date, YYYY-MM-DD.
         move_in_time: Earliest move-in time in New York, HH:MM (24h).
         large_suitcases: Number of large checked suitcases.
@@ -71,7 +72,12 @@ def set_trip_details(
     if end < start:
         return _error("date_to is before date_from")
     if (end - start).days >= MAX_RANGE_DAYS:
-        return _error(f"the date range can cover at most {MAX_RANGE_DAYS} days")
+        days = (end - start).days + 1
+        latest_week = end - timedelta(days=MAX_RANGE_DAYS - 1)
+        return _error(
+            f"{start}..{end} is {days} departure days; the range can cover at most {MAX_RANGE_DAYS} days "
+            f"counting both ends. Suggest {latest_week}..{end} (the {MAX_RANGE_DAYS} days closest to move-in)."
+        )
     if start > move_day:
         return _error("the earliest departure is after move-in")
     if large_suitcases < 0:
