@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from google.adk.tools import ToolContext
 
 from app.agent import state as S
+from app.agent.persistence import save_plan, save_trip
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
 from app.schools import get_school
 from app.tools.estimate_ride import estimate_ride
@@ -71,6 +72,7 @@ def set_trip_details(
     )
     tool_context.state[S.TRIP] = {**trip.model_dump(mode="json"), "school": sch.key}
     tool_context.state[S.STAGE] = "choosing_flight"
+    save_trip(tool_context.session.id, sch.key, trip)
     return {"status": "ok", "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}"}
 
 
@@ -177,10 +179,13 @@ def confirm_plan(hotel_option_number: int, tool_context: ToolContext) -> dict:
         hotel=hotel,
         ride=RideEstimate.model_validate(tool_context.state[S.RIDE]),
     )
+    plan_id = save_plan(tool_context.session.id, plan)
     tool_context.state[S.PLAN] = plan.model_dump(mode="json")
+    tool_context.state[S.PLAN_ID] = str(plan_id) if plan_id else None
     tool_context.state[S.STAGE] = "done"
     return {
         "status": "ok",
+        "saved": plan_id is not None,
         "itinerary": itinerary(plan, trip.move_in_at, trip.buffer_min),
         "booking_links": booking_links(plan),
     }

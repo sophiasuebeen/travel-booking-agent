@@ -10,7 +10,8 @@ from app.agent.tools import choose_flight, confirm_plan, find_flights, set_trip_
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 INSTRUCTION = (Path(__file__).parent / "prompts" / "instruction.md").read_text()
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+# Flash-lite by default: on the free tier the larger Flash models often return 503 under load.
+MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 root_agent = LlmAgent(
     name="arrival",

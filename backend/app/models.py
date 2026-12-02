@@ -54,7 +54,7 @@ class RankedFlight(BaseModel):
         return (
             f"{f.airline} {f.flight_number}: {f.origin} {f.departs_at:%m/%d %H:%M} -> "
             f"{f.destination} {f.arrives_at:%m/%d %H:%M}, {stops}, ticket ${f.price_usd:.0f}, "
-            f"{self.hotel_nights} hotel night(s), total ~${self.total_usd:.0f}. {self.reason}"
+            f"{self.hotel_nights} hotel night(s), est. total ~${self.total_usd:.0f}. {self.reason}"
         ).strip()
 
 

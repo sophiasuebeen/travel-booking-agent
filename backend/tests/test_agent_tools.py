@@ -1,15 +1,21 @@
 """The agent's tools, driven step by step with a fake ToolContext. No LLM involved."""
+import json
+import uuid
 from types import SimpleNamespace
 
 import pytest
 
+from sqlalchemy import select
+
 from app.agent import state as S
 from app.agent.tools import choose_flight, confirm_plan, find_flights, set_trip_details
+from app.db import SessionLocal
+from app.db_models import Plan, Trip
 
 
 @pytest.fixture
-def ctx():
-    return SimpleNamespace(state={}, session=SimpleNamespace(id="session-1"))
+def ctx(request):
+    return SimpleNamespace(state={}, session=SimpleNamespace(id=request.node.name))
 
 
 def set_trip(ctx, **overrides):
@@ -42,6 +48,7 @@ def test_full_flow_with_fixtures(ctx):
 
     plan = confirm_plan(1, tool_context=ctx)
     assert plan["status"] == "ok"
+    assert plan["saved"] is True and ctx.state[S.PLAN_ID]
     assert plan["itinerary"][-1].startswith("Total about $")
     assert any("Move in" in line for line in plan["itinerary"])
     assert set(plan["booking_links"]) == {"flight", "hotel", "ride"}
@@ -83,10 +90,29 @@ def test_no_flights_suggests_relaxing(ctx):
 
 
 def test_state_is_json_serializable(ctx):
-    import json
-
     set_trip(ctx)
     find_flights(tool_context=ctx)
     choose_flight(1, tool_context=ctx)
     confirm_plan(1, tool_context=ctx)
     json.dumps(ctx.state)  # ADK persists state as JSON
+
+
+def test_trip_and_plan_are_saved_to_the_database(ctx):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    confirm_plan(1, tool_context=ctx)
+
+    with SessionLocal() as db:
+        plan = db.get(Plan, uuid.UUID(ctx.state[S.PLAN_ID]))
+        assert plan.status == "confirmed"
+        assert plan.trip.session_id == ctx.session.id
+        assert float(plan.total_usd) > plan.flight["price_usd"]
+
+
+def test_set_trip_twice_updates_the_same_trip(ctx):
+    set_trip(ctx, large_suitcases=1)
+    set_trip(ctx, large_suitcases=3)
+    with SessionLocal() as db:
+        rows = db.scalars(select(Trip).where(Trip.session_id == ctx.session.id)).all()
+        assert len(rows) == 1 and rows[0].large_suitcases == 3
