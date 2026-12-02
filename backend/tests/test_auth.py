@@ -321,3 +321,9 @@ def test_authenticated_chat_uses_the_adk_user_namespace(auth):
     assert asyncio.run(sessions.get_session(app_name="arrival", user_id="web", session_id=session_id)) is None
     assert asyncio.run(sessions.get_session(
         app_name="arrival", user_id=user["id"], session_id=session_id)) is not None
+
+
+def test_config_exposes_only_the_public_client_id(auth, monkeypatch):
+    assert auth.client.get("/api/auth/config").json() == {"google_client_id": "test-client"}
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", " ")
+    assert auth.client.get("/api/auth/config").json() == {"google_client_id": None}

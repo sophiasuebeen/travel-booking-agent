@@ -184,6 +184,14 @@ def google_login(body: GoogleLogin, request: Request, response: Response) -> dic
     return {"user": _user_json(user)}
 
 
+@router.get("/config")
+def config() -> dict:
+    """Public login settings for the web app. The OAuth client ID is not a secret, and serving it
+    at runtime keeps backend/.env the only place it is configured (the web build is baked into
+    the image). Null means Google login isn't set up, so the app shows only the access code."""
+    return {"google_client_id": os.environ.get("GOOGLE_CLIENT_ID", "").strip() or None}
+
+
 @router.get("/me")
 def me(response: Response, user: User = Depends(require_user)) -> dict:
     response.headers["Cache-Control"] = "no-store"
