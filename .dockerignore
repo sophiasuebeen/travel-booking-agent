@@ -1,0 +1,12 @@
+**/.env
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.egg-info
+**/.pytest_cache
+**/.adk
+web/dist
+.git
+.playwright-mcp
+notebooks
+design-reference

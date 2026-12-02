@@ -1,0 +1,1016 @@
+{
+  "search_metadata": {
+    "id": "6b0ff4b7eabc4d90a9c5185c",
+    "status": "Success",
+    "json_endpoint": "https://serpapi.com/searches/Yb9t2Y1G6oRlMNmyWO55lUd9Se35Gr9vvyZIqjCzOzg/6b0ff4b7eabc4d90a9c5185c.json",
+    "markdown_endpoint": "https://serpapi.com/searches/Yb9t2Y1G6oRlMNmyWO55lUd9Se35Gr9vvyZIqjCzOzg/6b0ff4b7eabc4d90a9c5185c.md",
+    "created_at": "2026-12-02 10:36:39 UTC",
+    "processed_at": "2026-12-02 10:36:39 UTC",
+    "google_flights_url": "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD&tfs=CBwQAhonEgoyMDI3LTAxLTE1agcIARIDSUNOcgcIARIDSkZLcgcIARIDRVdSQAFIAXABmAEC&tfu=EgIIAQ",
+    "raw_html_file": "https://serpapi.com/searches/Yb9t2Y1G6oRlMNmyWO55lUd9Se35Gr9vvyZIqjCzOzg/6b0ff4b7eabc4d90a9c5185c.html",
+    "prettify_html_file": "https://serpapi.com/searches/Yb9t2Y1G6oRlMNmyWO55lUd9Se35Gr9vvyZIqjCzOzg/6b0ff4b7eabc4d90a9c5185c.prettify",
+    "total_time_taken": 2.15
+  },
+  "search_parameters": {
+    "engine": "google_flights",
+    "hl": "en",
+    "gl": "us",
+    "type": "2",
+    "departure_id": "ICN",
+    "arrival_id": "JFK,EWR",
+    "outbound_date": "2027-01-15",
+    "travel_class": 1,
+    "adults": 1,
+    "currency": "USD"
+  },
+  "best_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 18:50"
+          },
+          "arrival_airport": {
+            "name": "Dallas Fort Worth International Airport",
+            "id": "DFW",
+            "time": "2027-01-15 16:50"
+          },
+          "duration": 780,
+          "airplane": "Boeing 787",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Economy",
+          "flight_number": "AA 280",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 569 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Dallas Fort Worth International Airport",
+            "id": "DFW",
+            "time": "2027-01-15 18:45"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-15 23:06"
+          },
+          "duration": 201,
+          "airplane": "Boeing 737",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Economy",
+          "flight_number": "AA 1819",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "Stream media to your device",
+            "Carbon emissions estimate: 189 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 115,
+          "name": "Dallas Fort Worth International Airport",
+          "id": "DFW"
+        }
+      ],
+      "total_duration": 1096,
+      "carbon_emissions": {
+        "this_flight": 760000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 12
+      },
+      "price": 675,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ3hCUVRJNE1IeEJRVEU0TVRrYUN3aXFqd1FRQWhvRFZWTkVPQnh3cW84RSIsW1siSUNOIiwiMjAyNy0wMS0xNSIsIkRGVyIsbnVsbCwiQUEiLCIyODAiXSxbIkRGVyIsIjIwMjctMDEtMTUiLCJFV1IiLG51bGwsIkFBIiwiMTgxOSJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 21:40"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-15 21:15"
+          },
+          "duration": 815,
+          "airplane": "Boeing 787",
+          "airline": "Air Premia",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/YP.png",
+          "travel_class": "Economy",
+          "flight_number": "YP 131",
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 770 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 815,
+      "carbon_emissions": {
+        "this_flight": 771000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 13
+      },
+      "price": 897,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/YP.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1ZaVURFek1Sb0xDSkc4QlJBQ0dnTlZVMFE0SEhDUnZBVT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJFV1IiLG51bGwsIllQIiwiMTMxIl1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 18:30"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-15 18:10"
+          },
+          "duration": 820,
+          "airplane": "Boeing 787",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 286",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 641 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 820,
+      "carbon_emissions": {
+        "this_flight": 641000,
+        "typical_for_this_route": 680000,
+        "difference_percent": -6
+      },
+      "price": 916,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1ZWUVRJNE5ob0xDSUhMQlJBQ0dnTlZVMFE0SEhDQnl3VT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJFV1IiLG51bGwsIlVBIiwiMjg2Il1dXQ=="
+    }
+  ],
+  "other_flights": [
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 18:00"
+          },
+          "arrival_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 11:45"
+          },
+          "duration": 645,
+          "airplane": "Boeing 777",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 892",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 501 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 16:49"
+          },
+          "arrival_airport": {
+            "name": "Dulles International Airport",
+            "id": "IAD",
+            "time": "2027-01-16 00:59"
+          },
+          "duration": 310,
+          "airplane": "Boeing 737MAX 9 Passenger",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 1453",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Stream media to your device",
+            "Carbon emissions estimate: 266 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Dulles International Airport",
+            "id": "IAD",
+            "time": "2027-01-16 06:00"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-16 07:19"
+          },
+          "duration": 79,
+          "airplane": "Boeing 737MAX 8 Passenger",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 1359",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 60 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 304,
+          "name": "San Francisco International Airport",
+          "id": "SFO"
+        },
+        {
+          "duration": 301,
+          "name": "Dulles International Airport",
+          "id": "IAD"
+        }
+      ],
+      "total_duration": 1639,
+      "carbon_emissions": {
+        "this_flight": 828000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 22
+      },
+      "price": 632,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFaE5WUVRnNU1ueFZRVEUwTlROOFZVRXhNelU1R2dzSXd1MERFQUlhQTFWVFJEZ2NjTUx0QXc9PSIsW1siSUNOIiwiMjAyNy0wMS0xNSIsIlNGTyIsbnVsbCwiVUEiLCI4OTIiXSxbIlNGTyIsIjIwMjctMDEtMTUiLCJJQUQiLG51bGwsIlVBIiwiMTQ1MyJdLFsiSUFEIiwiMjAyNy0wMS0xNiIsIkVXUiIsbnVsbCwiVUEiLCIxMzU5Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 18:00"
+          },
+          "arrival_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 11:45"
+          },
+          "duration": 645,
+          "airplane": "Boeing 777",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 892",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 501 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 13:50"
+          },
+          "arrival_airport": {
+            "name": "Dulles International Airport",
+            "id": "IAD",
+            "time": "2027-01-15 21:59"
+          },
+          "duration": 309,
+          "airplane": "Boeing 737MAX 9 Passenger",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 1791",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Wi-Fi for a fee",
+            "In-seat power outlet",
+            "Stream media to your device",
+            "Carbon emissions estimate: 266 kg"
+          ]
+        },
+        {
+          "departure_airport": {
+            "name": "Dulles International Airport",
+            "id": "IAD",
+            "time": "2027-01-16 06:00"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-16 07:19"
+          },
+          "duration": 79,
+          "airplane": "Boeing 737MAX 8 Passenger",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 1359",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 60 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 125,
+          "name": "San Francisco International Airport",
+          "id": "SFO"
+        },
+        {
+          "duration": 481,
+          "name": "Dulles International Airport",
+          "id": "IAD"
+        }
+      ],
+      "total_duration": 1639,
+      "carbon_emissions": {
+        "this_flight": 828000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 22
+      },
+      "price": 632,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFaE5WUVRnNU1ueFZRVEUzT1RGOFZVRXhNelU1R2dzSXd1MERFQUlhQTFWVFJEZ2NjTUx0QXc9PSIsW1siSUNOIiwiMjAyNy0wMS0xNSIsIlNGTyIsbnVsbCwiVUEiLCI4OTIiXSxbIlNGTyIsIjIwMjctMDEtMTUiLCJJQUQiLG51bGwsIlVBIiwiMTc5MSJdLFsiSUFEIiwiMjAyNy0wMS0xNiIsIkVXUiIsbnVsbCwiVUEiLCIxMzU5Il1dXQ=="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 18:50"
+          },
+          "arrival_airport": {
+            "name": "Dallas Fort Worth International Airport",
+            "id": "DFW",
+            "time": "2027-01-15 16:50"
+          },
+          "duration": 780,
+          "airplane": "Boeing 787",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Economy",
+          "flight_number": "AA 280",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 569 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "Dallas Fort Worth International Airport",
+            "id": "DFW",
+            "time": "2027-01-16 15:09"
+          },
+          "arrival_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-01-16 19:38"
+          },
+          "duration": 209,
+          "airplane": "Boeing 737",
+          "airline": "American",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+          "travel_class": "Economy",
+          "flight_number": "AA 3139",
+          "legroom": "30 in",
+          "extensions": [
+            "Average legroom (30 in)",
+            "Free Wi-Fi",
+            "In-seat power & USB outlets",
+            "Stream media to your device",
+            "Carbon emissions estimate: 213 kg"
+          ]
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 1339,
+          "name": "Dallas Fort Worth International Airport",
+          "id": "DFW"
+        }
+      ],
+      "total_duration": 2328,
+      "carbon_emissions": {
+        "this_flight": 783000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 15
+      },
+      "price": 675,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/AA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ3hCUVRJNE1IeEJRVE14TXprYUN3aXFqd1FRQWhvRFZWTkVPQnh3cW84RSIsW1siSUNOIiwiMjAyNy0wMS0xNSIsIkRGVyIsbnVsbCwiQUEiLCIyODAiXSxbIkRGVyIsIjIwMjctMDEtMTYiLCJKRksiLG51bGwsIkFBIiwiMzEzOSJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 12:45"
+          },
+          "arrival_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 06:30"
+          },
+          "duration": 645,
+          "airplane": "Boeing 777",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 806",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 501 kg"
+          ],
+          "overnight": true
+        },
+        {
+          "departure_airport": {
+            "name": "San Francisco International Airport",
+            "id": "SFO",
+            "time": "2027-01-15 08:10"
+          },
+          "arrival_airport": {
+            "name": "Newark Liberty International Airport",
+            "id": "EWR",
+            "time": "2027-01-15 16:27"
+          },
+          "duration": 317,
+          "airplane": "Boeing 777",
+          "airline": "United",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+          "travel_class": "Economy",
+          "flight_number": "UA 1642",
+          "legroom": "31 in",
+          "extensions": [
+            "Average legroom (31 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 260 kg"
+          ],
+          "often_delayed_by_over_30_min": true
+        }
+      ],
+      "layovers": [
+        {
+          "duration": 100,
+          "name": "San Francisco International Airport",
+          "id": "SFO"
+        }
+      ],
+      "total_duration": 1062,
+      "carbon_emissions": {
+        "this_flight": 762000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 12
+      },
+      "price": 1027,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/UA.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ3hWUVRnd05ueFZRVEUyTkRJYUN3aWxvZ1lRQWhvRFZWTkVPQnh3cGFJRyIsW1siSUNOIiwiMjAyNy0wMS0xNSIsIlNGTyIsbnVsbCwiVUEiLCI4MDYiXSxbIlNGTyIsIjIwMjctMDEtMTUiLCJFV1IiLG51bGwsIlVBIiwiMTY0MiJdXV0="
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 08:40"
+          },
+          "arrival_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-01-15 09:00"
+          },
+          "duration": 860,
+          "airplane": "Boeing 777",
+          "airline": "Korean Air",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+          "travel_class": "Economy",
+          "flight_number": "KE 83",
+          "ticket_also_sold_by": [
+            "Delta"
+          ],
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 935 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 860,
+      "carbon_emissions": {
+        "this_flight": 936000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 38
+      },
+      "price": 1226,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1JMUlRnekdnc0l1TDBIRUFJYUExVlRSRGdjY0xpOUJ3PT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJKRksiLG51bGwsIktFIiwiODMiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 10:00"
+          },
+          "arrival_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-01-15 10:00"
+          },
+          "duration": 840,
+          "airplane": "Airbus A380",
+          "airline": "Korean Air",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+          "travel_class": "Economy",
+          "flight_number": "KE 81",
+          "ticket_also_sold_by": [
+            "Delta"
+          ],
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 868 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 840,
+      "carbon_emissions": {
+        "this_flight": 869000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 28
+      },
+      "price": 1226,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1JMUlRneEdnc0l1TDBIRUFJYUExVlRSRGdjY0xpOUJ3PT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJKRksiLG51bGwsIktFIiwiODEiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 19:40"
+          },
+          "arrival_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-01-15 19:40"
+          },
+          "duration": 840,
+          "airplane": "Boeing 777",
+          "airline": "Korean Air",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+          "travel_class": "Economy",
+          "flight_number": "KE 85",
+          "ticket_also_sold_by": [
+            "Delta"
+          ],
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 935 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 840,
+      "carbon_emissions": {
+        "this_flight": 936000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 38
+      },
+      "price": 1226,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1JMUlRnMUdnc0l1TDBIRUFJYUExVlRSRGdjY0xpOUJ3PT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJKRksiLG51bGwsIktFIiwiODUiXV1d"
+    },
+    {
+      "flights": [
+        {
+          "departure_airport": {
+            "name": "Incheon International Airport",
+            "id": "ICN",
+            "time": "2027-01-15 21:05"
+          },
+          "arrival_airport": {
+            "name": "John F. Kennedy International Airport",
+            "id": "JFK",
+            "time": "2027-01-15 21:00"
+          },
+          "duration": 835,
+          "airplane": "Boeing 777",
+          "airline": "Korean Air",
+          "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+          "travel_class": "Economy",
+          "flight_number": "KE 87",
+          "ticket_also_sold_by": [
+            "Delta"
+          ],
+          "legroom": "33 in",
+          "extensions": [
+            "Above average legroom (33 in)",
+            "Wi-Fi for a fee",
+            "In-seat power & USB outlets",
+            "On-demand video",
+            "Carbon emissions estimate: 935 kg"
+          ],
+          "overnight": true
+        }
+      ],
+      "total_duration": 835,
+      "carbon_emissions": {
+        "this_flight": 936000,
+        "typical_for_this_route": 680000,
+        "difference_percent": 38
+      },
+      "price": 1226,
+      "type": "One way",
+      "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/KE.png",
+      "booking_token": "WyJDalJJY1U5TU4xRkdNekE0VmpCQlEyUnhTVUZDUnkwdExTMHRMUzEzWW1GNk5DMXVNa0ZCUVVGQlIzTlFPVXhuU1hSeWRHbEJFZ1JMUlRnM0dnc0l1TDBIRUFJYUExVlRSRGdjY0xpOUJ3PT0iLFtbIklDTiIsIjIwMjctMDEtMTUiLCJKRksiLG51bGwsIktFIiwiODciXV1d"
+    }
+  ],
+  "price_insights": {
+    "lowest_price": 632,
+    "price_level": "typical",
+    "typical_price_range": [
+      550,
+      1250
+    ],
+    "price_history": [
+      [
+        1790953200,
+        775
+      ],
+      [
+        1791039600,
+        784
+      ],
+      [
+        1791126000,
+        784
+      ],
+      [
+        1791212400,
+        784
+      ],
+      [
+        1791298800,
+        775
+      ],
+      [
+        1791385200,
+        783
+      ],
+      [
+        1791471600,
+        670
+      ],
+      [
+        1791558000,
+        668
+      ],
+      [
+        1791644400,
+        669
+      ],
+      [
+        1791730800,
+        669
+      ],
+      [
+        1791817200,
+        669
+      ],
+      [
+        1791903600,
+        673
+      ],
+      [
+        1791990000,
+        670
+      ],
+      [
+        1792076400,
+        671
+      ],
+      [
+        1792162800,
+        670
+      ],
+      [
+        1792249200,
+        673
+      ],
+      [
+        1792335600,
+        652
+      ],
+      [
+        1792422000,
+        495
+      ],
+      [
+        1792508400,
+        434
+      ],
+      [
+        1792594800,
+        436
+      ],
+      [
+        1792681200,
+        435
+      ],
+      [
+        1792767600,
+        487
+      ],
+      [
+        1792854000,
+        487
+      ],
+      [
+        1792940400,
+        487
+      ],
+      [
+        1793026800,
+        487
+      ],
+      [
+        1793113200,
+        487
+      ],
+      [
+        1793199600,
+        486
+      ],
+      [
+        1793286000,
+        482
+      ],
+      [
+        1793372400,
+        482
+      ],
+      [
+        1793458800,
+        484
+      ],
+      [
+        1793545200,
+        523
+      ],
+      [
+        1793631600,
+        523
+      ],
+      [
+        1793718000,
+        519
+      ],
+      [
+        1793804400,
+        520
+      ],
+      [
+        1793890800,
+        521
+      ],
+      [
+        1793977200,
+        515
+      ],
+      [
+        1794063600,
+        512
+      ],
+      [
+        1794150000,
+        512
+      ],
+      [
+        1794236400,
+        512
+      ],
+      [
+        1794322800,
+        520
+      ],
+      [
+        1794409200,
+        522
+      ],
+      [
+        1794495600,
+        524
+      ],
+      [
+        1794582000,
+        523
+      ],
+      [
+        1794668400,
+        522
+      ],
+      [
+        1794754800,
+        522
+      ],
+      [
+        1794841200,
+        523
+      ],
+      [
+        1794927600,
+        523
+      ],
+      [
+        1795014000,
+        525
+      ],
+      [
+        1795100400,
+        515
+      ],
+      [
+        1795186800,
+        511
+      ],
+      [
+        1795273200,
+        508
+      ],
+      [
+        1795359600,
+        507
+      ],
+      [
+        1795446000,
+        510
+      ],
+      [
+        1795532400,
+        511
+      ],
+      [
+        1795618800,
+        508
+      ],
+      [
+        1795705200,
+        517
+      ],
+      [
+        1795791600,
+        521
+      ],
+      [
+        1795878000,
+        572
+      ],
+      [
+        1795964400,
+        587
+      ],
+      [
+        1796050800,
+        589
+      ],
+      [
+        1796137200,
+        632
+      ]
+    ]
+  },
+  "airports": [
+    {
+      "departure": [
+        {
+          "airport": {
+            "id": "ICN",
+            "name": "Incheon International Airport"
+          },
+          "city": "Seoul",
+          "country": "South Korea",
+          "country_code": "KR",
+          "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSaeVwigGtqKE3WHRHlXdsogk_5ZpMVDw4LeWvbjUbezo_88sViW8V2x7FhQlWlIeoYrrNajK9btPW_8w",
+          "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxR7y_Va8i68eRlNWn4Omq2FHwgniQAe29Wb-NPNbNQCBFLvSQpBXOtZw5ZcbOagsrS83GufEhdkmk7mppoRZWU9enYxup7h1WZdBl7v4"
+        }
+      ],
+      "arrival": [
+        {
+          "airport": {
+            "id": "JFK",
+            "name": "John F. Kennedy International Airport"
+          },
+          "city": "New York",
+          "country": "United States",
+          "country_code": "US",
+          "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRa1dwH1NZQk4dsbPiyA9Vrq2RX75jXSZ-OkHn7NkLHl-11HercqDXoZ4p2cDxJkH6vca2degawrCzHEQ",
+          "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcQEaUa9NsdPWGpAUGkTApkZDT_4M6_6V8wTcC0v1b1wJAJX-BuMSiipXbsoznGgcI1xLOc5QiTcR_xovexgjdOz0gqQe0tRQ9h0bUkZ07Q"
+        },
+        {
+          "airport": {
+            "id": "EWR",
+            "name": "Newark Liberty International Airport"
+          },
+          "city": "Newark",
+          "country": "United States",
+          "country_code": "US",
+          "image": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSVSHJRQUacgXbljJliEfJExMDrajiLyrcqBpTDrFTtTWEhRRBMAEO76FQqrFPU2swFT3Q3cWcbeO8Tw",
+          "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS9KX68DZATrjpYLwlFuQnsmKfJm83iKCU4RTdjv2smpe3tVA1YxHO0Km6xxwD3wnL3-ZI3zci1P1l7bhflFCeqnfmxbEUMppLOK-BiaaQ"
+        }
+      ]
+    }
+  ]
+}

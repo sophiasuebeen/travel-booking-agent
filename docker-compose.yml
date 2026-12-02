@@ -1,0 +1,25 @@
+# Local Postgres + Redis for development. The app runs on the host for now;
+# it will be added as a service when we deploy to the VM.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: arrival
+      POSTGRES_PASSWORD: arrival
+      POSTGRES_DB: arrival
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arrival"]
+      interval: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
