@@ -5,7 +5,7 @@ One line per decision: what we chose and why.
 ## Architecture
 
 - **The LLM never does math.** Filtering, ranking, time zones and cost totals live in plain Python functions with tests. The LLM only talks, fills missing trip details, picks tools and explains results.
-- **One agent, three tools.** A single Google ADK `LlmAgent` with `search_flights`, `search_hotels` and `estimate_ride`. The flow is linear, so multiple agents would add debugging cost without benefit.
+- **One agent, no sub-agents.** A single Google ADK `LlmAgent`. The flow is linear, so multiple agents would add debugging cost without benefit. The pure tools (`search_flights`, `search_hotels`, `estimate_ride`) sit behind four stage tools the agent calls.
 - **Tools return short summaries.** At most 3 candidates, one line each, to keep the model context small.
 - **Tools don't depend on ADK.** ADK code stays in `app/agent/`; tools can be tested without an LLM.
 - **Four stage tools for the agent.** `set_trip_details -> find_flights -> choose_flight -> confirm_plan`. Each validates its input, refuses to run out of order and returns errors as messages the model can explain to the user.
@@ -29,4 +29,8 @@ One line per decision: what we chose and why.
 
 ## Deployment
 
-- **GCP VM + docker compose.** App, Postgres and Redis run the same way locally and on the VM.
+- **GCP VM + docker compose.** App, Postgres and Redis run the same way locally and on the VM. One image holds the built web app and the API, and runs migrations on start.
+- **No keys on the server for Google.** The VM runs as a service account that only has `Vertex AI User`; the only secret in the VM's `.env` is the SerpApi key.
+- **A shared access code instead of accounts.** The URL is public, so `/api/*` needs `X-Access-Code`; otherwise anyone could spend the SerpApi quota and Gemini budget. `/health` stays open.
+- **Postgres has no published port in production.** Only the app container can reach it.
+- **Fast, bounded LLM calls.** Thinking level LOW (~7s -> ~2s per call), and each call times out after 20s and is retried, because some calls hung for 45s+ while a retry returned in seconds.
