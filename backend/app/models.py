@@ -92,6 +92,7 @@ class RideEstimate(BaseModel):
     high_usd: int
     duration_min: int
     late_night: bool
+    destination: str = ""
     deeplink: str
 
     @property

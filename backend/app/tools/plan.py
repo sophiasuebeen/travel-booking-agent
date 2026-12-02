@@ -29,10 +29,18 @@ def itinerary(plan: ArrivalPlan, move_in_at: datetime, buffer_min: int) -> list[
     lines = [
         f"{land:%a %m/%d %H:%M} Land at {f.destination} ({f.airline} {f.flight_number})",
         f"{leave:%a %m/%d %H:%M} Leave the airport after immigration and bags ({buffer_min} min buffer)",
-        f"{arrive_city:%a %m/%d %H:%M} Arrive by {ride.vehicle} (about ${ride.low_usd}-{ride.high_usd})",
     ]
     if hotel:
+        lines.append(
+            f"{arrive_city:%a %m/%d %H:%M} Arrive at {hotel.name} by {ride.vehicle} "
+            f"(about ${ride.low_usd}-{ride.high_usd})"
+        )
         lines.append(f"Stay {hotel.nights} night(s) at {hotel.name}")
+    else:
+        lines.append(
+            f"{arrive_city:%a %m/%d %H:%M} Arrive at school by {ride.vehicle} "
+            f"(about ${ride.low_usd}-{ride.high_usd})"
+        )
     lines.append(f"{move_in_at:%a %m/%d %H:%M} Move in")
 
     hotel_cost = hotel.total_usd if hotel else 0

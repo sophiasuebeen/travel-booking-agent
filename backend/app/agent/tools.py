@@ -14,7 +14,7 @@ from app.airlines import canonical
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
 from app.providers.serpapi import available_flight_dates, offline_only
 from app.schools import get_school
-from app.tools.estimate_ride import estimate_ride
+from app.tools.estimate_ride import estimate_ride, uber_deeplink
 from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
 from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flight_options
 from app.tools.search_hotels import search_hotels
@@ -228,11 +228,12 @@ def confirm_plan(hotel_option_number: int, tool_context: ToolContext) -> dict:
     else:
         return _error(f"hotel_option_number must be 0..{len(hotels)}")
 
-    plan = ArrivalPlan(
-        flight=RankedFlight.model_validate(selected).flight,
-        hotel=hotel,
-        ride=RideEstimate.model_validate(tool_context.state[S.RIDE]),
-    )
+    ride = RideEstimate.model_validate(tool_context.state[S.RIDE])
+    if hotel:
+        # Same airport-to-Manhattan fare; only where the car drops you off changes.
+        dropoff = f"{hotel.name}, New York, NY"
+        ride = ride.model_copy(update={"destination": dropoff, "deeplink": uber_deeplink(dropoff)})
+    plan = ArrivalPlan(flight=RankedFlight.model_validate(selected).flight, hotel=hotel, ride=ride)
     plan_id = save_plan(tool_context.session.id, plan)
     tool_context.state[S.PLAN] = plan.model_dump(mode="json")
     tool_context.state[S.PLAN_ID] = str(plan_id) if plan_id else None

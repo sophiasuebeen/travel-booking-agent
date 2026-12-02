@@ -172,3 +172,14 @@ def test_nonstop_premium_is_saved_with_the_trip_and_used_by_find_flights(ctx):
 
 def test_negative_nonstop_premium_is_rejected(ctx):
     assert set_trip(ctx, direct_premium_usd=-5)["status"] == "error"
+
+
+def test_ride_goes_to_the_chosen_hotel(ctx):
+    set_trip(ctx)
+    find_flights(tool_context=ctx)
+    choose_flight(1, tool_context=ctx)
+    hotel_name = ctx.state[S.HOTEL_OPTIONS][0]["name"]
+    plan = confirm_plan(1, tool_context=ctx)
+    assert ctx.state[S.PLAN]["ride"]["destination"].startswith(hotel_name)
+    assert any(f"Arrive at {hotel_name}" in line for line in plan["itinerary"])
+    assert "Washington" not in plan["booking_links"]["ride"]

@@ -51,6 +51,13 @@ def _is_late_night(local: datetime) -> bool:
     return local.hour >= LATE_NIGHT_START_HOUR or local.hour < LATE_NIGHT_END_HOUR
 
 
+def uber_deeplink(to_address: str) -> str:
+    return (
+        "https://m.uber.com/ul/?action=setPickup&pickup=my_location"
+        f"&dropoff[formatted_address]={quote(to_address)}"
+    )
+
+
 def estimate_ride(
     from_airport: str,
     to_address: str,
@@ -80,10 +87,6 @@ def estimate_ride(
     headroom = LATE_NIGHT_SURGE_HEADROOM if late_night else SURGE_HEADROOM
     high = distance_fare * headroom + route.fixed_fees_usd
 
-    deeplink = (
-        "https://m.uber.com/ul/?action=setPickup&pickup=my_location"
-        f"&dropoff[formatted_address]={quote(to_address)}"
-    )
     return RideEstimate(
         from_airport=from_airport.upper(),
         vehicle=vehicle,
@@ -91,5 +94,6 @@ def estimate_ride(
         high_usd=_round_to_5(high),
         duration_min=route.minutes,
         late_night=late_night,
-        deeplink=deeplink,
+        destination=to_address,
+        deeplink=uber_deeplink(to_address),
     )
