@@ -96,7 +96,8 @@ export function Landing(props: {
             <Lines text={t.cardFirstDay} />
           </p>
           <svg viewBox="0 0 530 690" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
-            <path d="M-20 400 C 90 370, 120 560, 50 720" className="route-card" />
+            {/* The route ends at the home pin: the dorm is the destination. */}
+            <path d="M40 720 C 60 600, 160 520, 260 540 C 340 556, 360 500, 390 470" className="route-card" />
             <RoutePin x={390} y={470} icon="home" lit size={24} />
           </svg>
         </div>
@@ -144,7 +145,8 @@ export function Landing(props: {
           <img src={airportWindow} alt="" className="photo photo-mirror" />
           <svg viewBox="0 0 240 270" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
             <path d="M150 -10 C 250 60, 200 140, 130 150 C 60 160, 40 220, 90 290" className="route-card" />
-            <RoutePin x={36} y={70} icon="bed" lit size={20} />
+            {/* Where the two curves meet, so the pin sits on the line and stays clear of narrow crops. */}
+            <RoutePin x={130} y={150} icon="bed" lit size={20} />
           </svg>
         </div>
       </section>
