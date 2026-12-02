@@ -1,0 +1,314 @@
+{
+  "nyu": {
+    "file": "nyu.png",
+    "source": "https://engineering.nyu.edu/themes/custom/tandon/images/favicon/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "columbia": {
+    "file": "columbia.png",
+    "source": "https://www.google.com/s2/favicons?domain=columbia.edu&sz=128",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "bu": {
+    "file": "bu.png",
+    "source": "https://www.bu.edu/home/img/apple-touch-icon-precomposed.png",
+    "size": [
+      57,
+      57
+    ]
+  },
+  "harvard": {
+    "file": "harvard.png",
+    "source": "https://www.harvard.edu/wp-content/uploads/2020/10/cropped-logo-branding-compressed.png?w=180",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "mit": {
+    "file": "mit.png",
+    "source": "https://www.mit.edu/themes/mit/assets/favicon/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "ucla": {
+    "file": "ucla.png",
+    "source": "https://www.ucla.edu/img/apple-touch-icon.png",
+    "size": [
+      56,
+      56
+    ]
+  },
+  "usc": {
+    "file": "usc.png",
+    "source": "https://www.usc.edu/wp-content/themes/usc-communications-2023/favicon/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "berkeley": {
+    "file": "berkeley.png",
+    "source": "https://admissions.berkeley.edu/wp-content/uploads/cropped-B_Favicon_512x512-1-180x180.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "uw": {
+    "file": "uw.png",
+    "source": "https://cdn.uw.edu/wp-content/uploads/sites/230/2023/11/02134808/W-Logo_Purple_Hex.png",
+    "size": [
+      450,
+      303
+    ]
+  },
+  "uiuc": {
+    "file": "uiuc.png",
+    "source": "https://cdn.brand.illinois.edu/touch-icon-180x180.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "purdue": {
+    "file": "purdue.png",
+    "source": "https://www.purdue.edu/home/wp-content/mu-plugins/boilerup-wp/favicon/apple-icon-180x180.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "tufts": {
+    "file": "tufts.png",
+    "source": "https://www.tufts.edu/themes/custom/tuftsedu_theme/favicon.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "northeastern": {
+    "file": "northeastern.png",
+    "source": "https://brand.northeastern.edu/global/assets/favicon/apple-touch-57x57.png?v=2",
+    "size": [
+      57,
+      57
+    ]
+  },
+  "brown": {
+    "file": "brown.png",
+    "source": "https://www.brown.edu/themes/custom/brown/static/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "yale": {
+    "file": "yale.png",
+    "source": "https://www.yale.edu/sites/all/themes/yale_blue/images/favicons/apple-touch-icon-57x57.png",
+    "size": [
+      57,
+      57
+    ]
+  },
+  "cornell": {
+    "file": "cornell.png",
+    "source": "https://www.cornell.edu/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "rutgers": {
+    "file": "rutgers.png",
+    "source": "https://www.rutgers.edu/themes/custom/rutgers_edu/favicon.ico",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "princeton": {
+    "file": "princeton.png",
+    "source": "https://www.princeton.edu/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "upenn": {
+    "file": "upenn.png",
+    "source": "https://www.upenn.edu/themes/custom/penn_global/assets/img/simplified-shield.ico",
+    "size": [
+      229,
+      256
+    ]
+  },
+  "cmu": {
+    "file": "cmu.png",
+    "source": "https://www.cmu.edu/themes/custom/cmu_base/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "jhu": {
+    "file": "jhu.png",
+    "source": "https://www.google.com/s2/favicons?domain=jhu.edu&sz=128",
+    "size": [
+      128,
+      128
+    ]
+  },
+  "umd": {
+    "file": "umd.png",
+    "source": "https://umd.edu/default/static/icons/apple-touch-icon.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "georgetown": {
+    "file": "georgetown.png",
+    "source": "https://www.georgetown.edu/wp-content/uploads/fbrfg/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "duke": {
+    "file": "duke.png",
+    "source": "https://www.duke.edu/wp-content/uploads/2025/12/cropped-dfavicon-1-180x180.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "gatech": {
+    "file": "gatech.png",
+    "source": "https://www.gatech.edu/themes/custom/gatech/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "emory": {
+    "file": "emory.png",
+    "source": "https://www.emory.edu/themes/emory/favicon.png",
+    "size": [
+      192,
+      192
+    ]
+  },
+  "umich": {
+    "file": "umich.png",
+    "source": "https://www.umich.edu/favicon.ico",
+    "size": [
+      32,
+      32
+    ]
+  },
+  "ohio-state": {
+    "file": "ohio-state.png",
+    "source": "https://www.osu.edu/apple-touch-icon.png",
+    "size": [
+      256,
+      256
+    ]
+  },
+  "northwestern": {
+    "file": "northwestern.png",
+    "source": "https://www.google.com/s2/favicons?domain=northwestern.edu&sz=128",
+    "size": [
+      128,
+      128
+    ]
+  },
+  "uchicago": {
+    "file": "uchicago.png",
+    "source": "https://www.uchicago.edu/dist/intranet/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "uw-madison": {
+    "file": "uw-madison.png",
+    "source": "https://www.wisc.edu/favicon.ico",
+    "size": [
+      32,
+      32
+    ]
+  },
+  "washu": {
+    "file": "washu.png",
+    "source": "https://washu.edu/app/themes/antipasto/assets/img/favicon/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "vanderbilt": {
+    "file": "vanderbilt.png",
+    "source": "https://cdn.vanderbilt.edu/vu-futurevu/static/img/favicons/favicon-on-light.png",
+    "size": [
+      32,
+      32
+    ]
+  },
+  "ut-austin": {
+    "file": "ut-austin.png",
+    "source": "https://www.utexas.edu/apple-touch-icon.png",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "asu": {
+    "file": "asu.png",
+    "source": "https://www.asu.edu/themes/custom/asu_edu/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "stanford": {
+    "file": "stanford.png",
+    "source": "https://www.stanford.edu/favicon.ico?favicon.1h-97ahdncqw4.ico?dpl=1df04c6145a4f3b4ece7f3d5487a1ff920678e7b46ced1577b3b79a4f26fd663366230346463656532363032373362643066656330626438",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "ucsd": {
+    "file": "ucsd.png",
+    "source": "https://www.ucsd.edu/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "uci": {
+    "file": "uci.png",
+    "source": "https://uci.edu/favicon.ico",
+    "size": [
+      48,
+      48
+    ]
+  },
+  "umn": {
+    "file": "umn.png",
+    "source": "https://a.espncdn.com/i/teamlogos/ncaa/500/135.png",
+    "size": [
+      256,
+      256
+    ]
+  }
+}
