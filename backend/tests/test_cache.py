@@ -78,3 +78,20 @@ def test_fixture_mode_never_calls_the_api(monkeypatch, api):
     monkeypatch.setenv("USE_FIXTURES", "1")
     assert search() is not None  # read from fixtures/
     assert calls == []
+
+
+def test_auto_mode_reads_saved_dates_and_calls_the_api_for_new_ones(monkeypatch, api):
+    calls, _ = api
+    monkeypatch.setattr(cache, "_client", FakeRedis())
+    monkeypatch.setenv("USE_FIXTURES", "auto")
+    assert "best_flights" in serpapi.fetch_flights("ICN", ["JFK", "EWR"], date(2027, 1, 15))
+    assert calls == []  # saved fixture, no quota
+    serpapi.fetch_flights("ICN", ["JFK", "EWR"], date(2027, 2, 1))
+    assert len(calls) == 1  # no fixture for this date, real call
+
+
+def test_offline_mode_returns_none_for_unsaved_dates(monkeypatch, api):
+    calls, _ = api
+    monkeypatch.setenv("USE_FIXTURES", "1")
+    assert serpapi.fetch_flights("ICN", ["JFK", "EWR"], date(2027, 2, 1)) is None
+    assert calls == []

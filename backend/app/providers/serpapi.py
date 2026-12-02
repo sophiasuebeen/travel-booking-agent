@@ -1,6 +1,8 @@
-"""SerpApi client. Reads saved fixtures by default; calls the API only when USE_FIXTURES=0.
+"""SerpApi client with three modes, set by USE_FIXTURES:
 
-In fixture mode a missing fixture returns None instead of spending quota.
+- "1" (default): saved fixtures only. A missing fixture returns None and spends no quota.
+- "auto": use a saved fixture when one exists, otherwise call the API (cached in Redis).
+- "0": always call the API (cached in Redis).
 """
 import json
 import logging
@@ -19,8 +21,22 @@ FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 SERPAPI_URL = "https://serpapi.com/search.json"
 
 
-def use_fixtures() -> bool:
-    return os.environ.get("USE_FIXTURES", "1") != "0"
+def mode() -> str:
+    value = os.environ.get("USE_FIXTURES", "1").strip().lower()
+    return {"0": "live", "auto": "auto"}.get(value, "fixtures")
+
+
+def offline_only() -> bool:
+    return mode() == "fixtures"
+
+
+def _fixture_or_none(path: Path) -> tuple[bool, dict | None]:
+    """(handled, data). handled=True means don't call the API."""
+    if mode() == "live":
+        return False, None
+    if path.exists():
+        return True, json.loads(path.read_text())
+    return mode() == "fixtures", None
 
 
 def flights_fixture_path(origin: str, destinations: list[str], day: date) -> Path:
@@ -77,14 +93,11 @@ def _get(params: dict) -> dict:
     return data
 
 
-def _read(path: Path) -> dict | None:
-    return json.loads(path.read_text()) if path.exists() else None
-
-
 def fetch_flights(origin: str, destinations: list[str], day: date) -> dict | None:
     """Raw Google Flights results for one origin, a set of destinations and one day."""
-    if use_fixtures():
-        return _read(flights_fixture_path(origin, destinations, day))
+    handled, data = _fixture_or_none(flights_fixture_path(origin, destinations, day))
+    if handled:
+        return data
     return _get(
         {
             "engine": "google_flights",
@@ -103,8 +116,9 @@ def fetch_flights(origin: str, destinations: list[str], day: date) -> dict | Non
 def fetch_hotels(near: str, check_in: date, check_out: date) -> dict | None:
     """Raw Google Hotels results near a known place for one stay."""
     school = get_school(near)
-    if use_fixtures():
-        return _read(hotels_fixture_path(near, check_in, check_out))
+    handled, data = _fixture_or_none(hotels_fixture_path(near, check_in, check_out))
+    if handled:
+        return data
     return _get(
         {
             "engine": "google_hotels",

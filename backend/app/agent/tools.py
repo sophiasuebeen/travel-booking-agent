@@ -11,7 +11,7 @@ from google.adk.tools import ToolContext
 from app.agent import state as S
 from app.agent.persistence import save_plan, save_trip
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
-from app.providers.serpapi import available_flight_dates, use_fixtures
+from app.providers.serpapi import available_flight_dates, offline_only
 from app.schools import get_school
 from app.tools.estimate_ride import estimate_ride
 from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
@@ -118,14 +118,15 @@ def find_flights(
         direct_premium_usd=direct_premium_usd,
     )
     tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked]
-    if not ranked and use_fixtures():
+    if not ranked and offline_only():
         saved = available_flight_dates()
         in_range = [d for d in saved if trip.date_from <= d <= trip.date_to]
         if not in_range:
             return {
                 "status": "no_data",
                 "message": (
-                    "Offline mode: real flight search is turned off and there is no saved data for these dates. "
+                    "Offline mode: real flight search is turned off (USE_FIXTURES=1) and there is no saved "
+                    "data for these dates. "
                     f"Saved dates: {', '.join(map(str, saved)) or 'none'}. Tell the user this is a data limit, "
                     "not a lack of flights."
                 ),

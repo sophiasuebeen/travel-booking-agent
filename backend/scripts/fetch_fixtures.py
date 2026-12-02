@@ -38,7 +38,7 @@ def main() -> None:
     api_key = os.environ.get("SERPAPI_API_KEY")
     if not api_key:
         sys.exit("SERPAPI_API_KEY is not set in backend/.env")
-    os.environ["USE_FIXTURES"] = "0"
+    os.environ["USE_FIXTURES"] = "0"  # fetch_* would otherwise read the fixture we're about to write
     serpapi.FIXTURES.mkdir(exist_ok=True)
 
     for day in FLIGHT_DATES:
