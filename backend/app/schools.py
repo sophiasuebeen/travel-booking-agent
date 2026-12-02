@@ -11,6 +11,9 @@ class School:
     lng: float
     hotel_query: str  # Google Hotels search text
     tz: str = "America/New_York"
+    # University logos are trademarks; set this only to an image you're allowed to use.
+    # The web app shows an initials badge when it's None.
+    logo_url: str | None = None
 
 
 SCHOOLS: dict[str, School] = {

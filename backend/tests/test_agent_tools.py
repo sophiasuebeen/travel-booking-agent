@@ -190,3 +190,20 @@ def test_web_client_gets_the_short_reply_note():
 
     assert "## Web app" not in instruction(SimpleNamespace(state={}))
     assert "## Web app" in instruction(SimpleNamespace(state={"client": "web"}))
+
+
+def test_departure_range_defaults_to_the_week_before_move_in(ctx, monkeypatch):
+    from app.agent import tools
+
+    monkeypatch.setattr(tools, "_today", lambda: date(2027, 1, 1))
+    result = set_trip_details("2027-01-18", "10:00", 2, tool_context=ctx)
+    assert result["status"] == "ok"
+    assert result["departure_range"] == "2027-01-12..2027-01-18"
+    assert "can change it" in result["note"]
+    assert ctx.state[S.TRIP]["date_from"] == "2027-01-12"
+
+
+def test_user_dates_override_the_default(ctx):
+    result = set_trip(ctx)  # passes 2027-01-15..2027-01-16 explicitly
+    assert result["departure_range"] == "2027-01-15..2027-01-16"
+    assert "note" not in result

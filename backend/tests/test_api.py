@@ -111,3 +111,10 @@ def test_access_code_is_required_when_set(client, monkeypatch):
     assert client.post("/api/chat", json={"message": "hi"}, headers={"X-Access-Code": "s3cret"}).status_code == 200
     assert client.get(f"/api/plans/{uuid.uuid4()}").status_code == 401
     assert client.get("/health").status_code == 200  # monitoring stays open
+
+
+def test_schools_and_departure_range(client):
+    schools = client.get("/api/schools").json()
+    assert [s["key"] for s in schools] == ["NYU"]
+    r = client.get("/api/departure-range", params={"move_in": "2030-01-18"}).json()
+    assert r == {"date_from": "2030-01-12", "date_to": "2030-01-18", "max_days": 7}

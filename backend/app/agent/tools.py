@@ -14,12 +14,12 @@ from app.airlines import canonical
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
 from app.providers.serpapi import available_flight_dates, offline_only
 from app.schools import get_school
+from app.trip_dates import MAX_RANGE_DAYS, complete_range
 from app.tools.estimate_ride import estimate_ride, uber_deeplink
 from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
 from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flight_options
 from app.tools.search_hotels import search_hotels
 
-MAX_RANGE_DAYS = 7
 SEOUL = ZoneInfo("Asia/Seoul")
 
 
@@ -37,36 +37,41 @@ def _trip(tool_context: ToolContext) -> TripParams | None:
 
 
 def set_trip_details(
-    date_from: str,
-    date_to: str,
     move_in_date: str,
     move_in_time: str,
     large_suitcases: int,
     tool_context: ToolContext,
     school: str = "NYU",
+    date_from: str = "",
+    date_to: str = "",
     preferred_airlines: list[str] | None = None,
     direct_premium_usd: float = 0.0,
 ) -> dict:
     """Save the student's trip details. Call this once you know all of them.
 
     Args:
-        date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD.
-        date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. At most 6 days after date_from
-            (7 departure days counting both ends, e.g. 2027-01-04..2027-01-10).
         move_in_date: Dorm move-in date, YYYY-MM-DD.
         move_in_time: Earliest move-in time in New York, HH:MM (24h).
         large_suitcases: Number of large checked suitcases.
         school: School code. Only "NYU" is supported.
+        date_from: Earliest departure date from Seoul (ICN), YYYY-MM-DD. Leave empty unless the user
+            asked for specific dates; the default is the 7 days up to move-in.
+        date_to: Latest departure date from Seoul (ICN), YYYY-MM-DD. Leave empty unless the user asked.
+            At most 6 days after date_from (7 departure days counting both ends).
         preferred_airlines: Airlines the student prefers even if pricier, as they said them
             (e.g. ["대한항공", "Air Premia"]). Empty if no preference.
         direct_premium_usd: How many extra dollars the student would pay in total to fly nonstop. 0 if none.
     """
     try:
         sch = get_school(school)
-        start, end, move_day = (date.fromisoformat(d) for d in (date_from, date_to, move_in_date))
+        move_day = date.fromisoformat(move_in_date)
         move_in_at = datetime.combine(move_day, time.fromisoformat(move_in_time), ZoneInfo(sch.tz))
+        given_from = date.fromisoformat(date_from) if date_from else None
+        given_to = date.fromisoformat(date_to) if date_to else None
     except ValueError as e:
         return _error(str(e))
+    start, end = complete_range(move_day, _today(), given_from, given_to)
+    defaulted = given_from is None and given_to is None
     if start < _today():
         return _error(f"date_from {start} is in the past (today is {_today()}); ask the user for future dates")
     if end < start:
@@ -105,9 +110,15 @@ def set_trip_details(
     result = {
         "status": "ok",
         "saved": f"{sch.key}, depart {start}..{end}, move-in {move_in_at:%Y-%m-%d %H:%M}",
+        "departure_range": f"{start}..{end}",
         "preferred_airlines": known,
         "direct_premium_usd": direct_premium_usd,
     }
+    if defaulted:
+        result["note"] = (
+            f"Departure range defaulted to {start}..{end} (up to {MAX_RANGE_DAYS} days ending on move-in day). "
+            "Tell the user and say they can change it."
+        )
     if unknown:
         result["unrecognized_airlines"] = unknown
     return result

@@ -8,6 +8,8 @@ import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -25,6 +27,8 @@ from app.agent.agent import CLIENT, root_agent
 from app.db import SessionLocal, database_url
 from app.db_models import Plan
 from app.providers import cache
+from app.schools import SCHOOLS
+from app.trip_dates import MAX_RANGE_DAYS, default_departure_range
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("arrival")
@@ -116,6 +120,23 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         plan=state.get(S.PLAN),
         plan_id=state.get(S.PLAN_ID),
     )
+
+
+@app.get("/api/schools")
+def list_schools() -> list[dict]:
+    """Schools the form can offer. Only ones we actually support."""
+    return [
+        {"key": s.key, "name": s.name, "address": s.address, "logo_url": s.logo_url}
+        for s in SCHOOLS.values()
+    ]
+
+
+@app.get("/api/departure-range")
+def departure_range(move_in: date) -> dict:
+    """Default departure days for a move-in date, so the form and the agent use one rule."""
+    today = datetime.now(ZoneInfo("Asia/Seoul")).date()
+    start, end = default_departure_range(move_in, today)
+    return {"date_from": start.isoformat(), "date_to": end.isoformat(), "max_days": MAX_RANGE_DAYS}
 
 
 @app.get("/api/plans/{plan_id}", dependencies=[Depends(require_access_code)])
