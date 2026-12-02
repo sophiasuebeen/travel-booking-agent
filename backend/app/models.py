@@ -61,14 +61,24 @@ class HotelOption(BaseModel):
     """One hotel near school for the nights before move-in."""
 
     name: str
-    nightly_usd: float = Field(ge=0)
+    nightly_usd: float = Field(ge=0)  # lowest rate including taxes and fees
     nights: int = Field(ge=0)
     walk_minutes: int | None = None
+    rating: float | None = None
     booking_url: str | None = None
 
     @property
     def total_usd(self) -> float:
         return self.nightly_usd * self.nights
+
+    def summary(self) -> str:
+        """One line for the model."""
+        walk = f", {self.walk_minutes} min walk to school" if self.walk_minutes is not None else ""
+        rating = f", rated {self.rating}" if self.rating else ""
+        return (
+            f"{self.name}: ${self.nightly_usd:.0f}/night x {self.nights} = ${self.total_usd:.0f}"
+            f"{walk}{rating}"
+        )
 
 
 class RideEstimate(BaseModel):
