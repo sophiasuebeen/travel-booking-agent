@@ -850,6 +850,11 @@ button.card:focus-visible {
   object-fit: cover;
 }
 
+/* Mirrored so the suitcase sits clear of the card's route line. */
+.photo-mirror {
+  transform: scaleX(-1);
+}
+
 .route-banner .photo {
   object-position: center 62%;
 }

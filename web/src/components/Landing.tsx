@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n'
 import street from '../assets/photos/ny-street.jpg'
-import traveler from '../assets/photos/traveler.jpg'
-import washingtonSquare from '../assets/photos/washington-square.jpg'
+import airportWindow from '../assets/photos/airport-window.jpg'
+import blueHour from '../assets/photos/nyc-blue-hour.jpg'
 import { RoutePin } from './RoutePin'
 
 // Text with \n line breaks.
@@ -106,7 +106,7 @@ export function Landing(props: {
         </div>
 
         <div className="feature feature-photo-light">
-          <img src={traveler} alt="" className="photo" />
+          <img src={airportWindow} alt="" className="photo photo-mirror" />
           <svg viewBox="0 0 240 270" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
             <path d="M150 -10 C 250 60, 200 140, 130 150 C 60 160, 40 220, 90 290" className="route-card" />
             <RoutePin x={36} y={70} icon="bed" lit size={20} />
@@ -135,7 +135,7 @@ export function Landing(props: {
         </div>
 
         <div className="feature feature-photo">
-          <img src={washingtonSquare} alt="" className="photo" />
+          <img src={blueHour} alt="" className="photo" />
           <div className="photo-dim photo-dim-top" />
           <p className="feature-title">
             <Lines text={t.cardFirstDay} />
