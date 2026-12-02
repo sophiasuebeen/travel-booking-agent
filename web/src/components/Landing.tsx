@@ -35,10 +35,10 @@ export function Landing(props: {
         <div className="photo-dim photo-dim-nav" />
         <svg viewBox="0 0 1400 720" preserveAspectRatio="xMidYMid slice" aria-hidden className="hero-art">
           <path
-            d="M-40 560 C 140 510, 260 640, 430 615 C 590 592, 640 380, 720 300 C 790 230, 930 170, 930 265 C 930 360, 790 365, 805 285 C 820 205, 980 330, 1120 285 C 1240 245, 1320 185, 1460 140"
+            d="M-40 527 C 140 477, 260 617, 430 592 C 590 569, 640 380, 720 300 C 790 230, 930 170, 930 265 C 930 360, 790 365, 805 285 C 820 205, 980 330, 1120 285 C 1240 245, 1320 185, 1460 140"
             className="route-hero"
           />
-          <RoutePin x={430} y={615} icon="plane" lit />
+          <RoutePin x={430} y={592} icon="plane" lit />
           <RoutePin x={930} y={262} icon="bed" lit={false} />
           <RoutePin x={1122} y={284} icon="home" lit={false} />
         </svg>
