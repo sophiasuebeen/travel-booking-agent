@@ -26,6 +26,22 @@ const matches = (s: School, q: string) => {
   return [s.key, s.name, ...s.aliases].some((x) => x.toLowerCase().includes(query))
 }
 
+function SchoolLogo({ school }: { school: School }) {
+  const [failed, setFailed] = useState(false)
+  if (!school.logo_url || failed) return <span className="badge">{school.key}</span>
+  return (
+    <img
+      src={school.logo_url}
+      alt=""
+      className="school-logo"
+      width={44}
+      height={44}
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 // One question at a time: school -> move-in -> departure range -> luggage and preferences.
 export function TripForm(props: {
   draft: TripDraft
@@ -151,7 +167,7 @@ export function TripForm(props: {
                   }}
                   aria-pressed={school?.key === s.key}
                 >
-                  {s.logo_url ? <img src={s.logo_url} alt="" className="school-logo" /> : <span className="badge">{s.key}</span>}
+                  <SchoolLogo school={s} />
                   <span>
                     <span className="airline">{s.name}</span>
                     <span className="muted block">{s.address}</span>

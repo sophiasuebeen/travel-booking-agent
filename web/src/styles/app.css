@@ -581,6 +581,7 @@ button.card:focus-visible {
 
 .school-logo {
   object-fit: contain;
+  border-radius: 0;
   background: var(--color-bg);
 }
 
@@ -1096,33 +1097,21 @@ button.card:focus-visible {
   cursor: pointer;
 }
 
-.editorial,
-.feature-cards,
+.bento,
 .cta {
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
 }
 
-.editorial {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 32px 48px;
-  align-items: flex-start;
-  padding: 0 12px;
-  scroll-margin-top: 24px;
-}
-
 .editorial-note {
-  flex: 0 1 160px;
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
 .editorial-title {
-  flex: 1 1 420px;
   margin: 0;
   font-size: clamp(34px, 3.6vw, 52px);
   font-weight: 400;
@@ -1131,19 +1120,67 @@ button.card:focus-visible {
 }
 
 .editorial-body {
-  flex: 0 1 340px;
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 15px;
   line-height: 1.65;
   color: var(--color-text-secondary);
 }
 
-.feature-cards {
-  display: flex;
-  flex-wrap: wrap;
+/* 12 columns: the photo takes the left five for all three rows; the right side steps down
+   from the headline to two mid cards to three small ones. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto 240px 240px;
   gap: 14px;
-  align-items: flex-end;
   padding: 0 12px;
+  scroll-margin-top: 24px;
+}
+
+.bento > .feature {
+  height: auto;
+}
+
+.bento-head {
+  grid-column: 6 / 13;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 8px 4px 28px;
+}
+
+.bento-anchor {
+  grid-column: 1 / 6;
+  grid-row: 1 / 4;
+  min-height: 560px;
+}
+
+.bento-cost {
+  grid-column: 6 / 9;
+  grid-row: 2;
+}
+
+.bento-body {
+  grid-column: 9 / 13;
+  grid-row: 2;
+  align-self: center;
+  padding: 0 4px 0 16px;
+}
+
+.bento-bags {
+  grid-column: 6 / 8;
+  grid-row: 3;
+}
+
+.bento-school {
+  grid-column: 8 / 11;
+  grid-row: 3;
+}
+
+.bento-airport {
+  grid-column: 11 / 13;
+  grid-row: 3;
 }
 
 .feature {
@@ -1449,6 +1486,34 @@ button.card:focus-visible {
   }
   .cta {
     padding: 40px 24px;
+  }
+  /* Two columns: photo, cost card and the school card full width; bags and airport side by side. */
+  .bento {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+  }
+  .bento > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .bento-head,
+  .bento-anchor,
+  .bento-cost,
+  .bento-body,
+  .bento-school {
+    grid-column: 1 / -1;
+  }
+  .bento-school {
+    order: 1;
+  }
+  .bento-anchor {
+    min-height: 420px;
+  }
+  .bento-body {
+    padding: 0 4px;
+  }
+  .bento > .feature:not(.bento-anchor) {
+    min-height: 220px;
   }
   .nav-tabs {
     order: 2;

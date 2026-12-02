@@ -16,7 +16,7 @@ const Lines = (props: { text: string }) => (
   </>
 )
 
-// Landing (Desktop B): photo hero with the route line, editorial row, feature cards, chat CTA.
+// Landing (Desktop B): photo hero with the route line, an asymmetric grid of text and cards, chat CTA.
 // Photos: Unsplash (see assets/photos/CREDITS.md). Text on photos sits on a dark overlay.
 export function Landing(props: {
   nav: ReactNode // language switch etc., rendered on the hero
@@ -78,18 +78,53 @@ export function Landing(props: {
         </div>
       </header>
 
-      <section id="about" className="editorial">
-        <p className="editorial-note">
-          <Lines text={t.editorialNote} />
-        </p>
-        <h2 className="editorial-title">
-          <Lines text={t.editorialTitle} />
-        </h2>
-        <p className="editorial-body">{t.editorialBody}</p>
-      </section>
+      {/* Asymmetric grid: one tall photo anchors the left, text and smaller cards step down on the right. */}
+      <section id="about" className="bento">
+        <div className="bento-head">
+          <p className="editorial-note">
+            <Lines text={t.editorialNote} />
+          </p>
+          <h2 className="editorial-title">
+            <Lines text={t.editorialTitle} />
+          </h2>
+        </div>
 
-      <section className="feature-cards">
-        <div className="feature feature-dark">
+        <div className="feature feature-photo bento-anchor">
+          <img src={blueHour} alt="" className="photo" />
+          <div className="photo-dim photo-dim-top" />
+          <p className="feature-title">
+            <Lines text={t.cardFirstDay} />
+          </p>
+          <svg viewBox="0 0 530 690" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
+            <path d="M-20 400 C 90 370, 120 560, 50 720" className="route-card" />
+            <RoutePin x={390} y={470} icon="home" lit size={24} />
+          </svg>
+        </div>
+
+        <div className="feature feature-gray bento-cost">
+          <p className="feature-title">
+            <Lines text={t.cardTotal} />
+          </p>
+          <div className="stat-tile">
+            <span className="muted">{t.cardTotalExample}</span>
+            <span className="stat-number">$1,490</span>
+            <span className="muted">{t.cardTotalBreakdown}</span>
+          </div>
+        </div>
+
+        <p className="editorial-body bento-body">{t.editorialBody}</p>
+
+        <div className="feature feature-beige bento-bags">
+          <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden className="suitcase">
+            <rect x="3" y="6" width="14" height="15" rx="3" />
+            <path d="M7 6V3h6v3M7 21v2M13 21v2" />
+          </svg>
+          <p className="feature-small">
+            <Lines text={t.cardBags} />
+          </p>
+        </div>
+
+        <div className="feature feature-dark bento-school">
           <p className="feature-title">
             <Lines text={t.cardSchool} />
           </p>
@@ -105,44 +140,11 @@ export function Landing(props: {
           </svg>
         </div>
 
-        <div className="feature feature-photo-light">
+        <div className="feature feature-photo-light bento-airport">
           <img src={airportWindow} alt="" className="photo photo-mirror" />
           <svg viewBox="0 0 240 270" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
             <path d="M150 -10 C 250 60, 200 140, 130 150 C 60 160, 40 220, 90 290" className="route-card" />
             <RoutePin x={36} y={70} icon="bed" lit size={20} />
-          </svg>
-        </div>
-
-        <div className="feature feature-beige">
-          <svg width="20" height="24" viewBox="0 0 20 24" aria-hidden className="suitcase">
-            <rect x="3" y="6" width="14" height="15" rx="3" />
-            <path d="M7 6V3h6v3M7 21v2M13 21v2" />
-          </svg>
-          <p className="feature-small">
-            <Lines text={t.cardBags} />
-          </p>
-        </div>
-
-        <div className="feature feature-gray">
-          <p className="feature-title">
-            <Lines text={t.cardTotal} />
-          </p>
-          <div className="stat-tile">
-            <span className="muted">{t.cardTotalExample}</span>
-            <span className="stat-number">$1,490</span>
-            <span className="muted">{t.cardTotalBreakdown}</span>
-          </div>
-        </div>
-
-        <div className="feature feature-photo">
-          <img src={blueHour} alt="" className="photo" />
-          <div className="photo-dim photo-dim-top" />
-          <p className="feature-title">
-            <Lines text={t.cardFirstDay} />
-          </p>
-          <svg viewBox="0 0 240 320" preserveAspectRatio="xMidYMid slice" aria-hidden className="feature-art">
-            <path d="M-10 170 C 40 150, 50 240, 20 330" className="route-card" />
-            <RoutePin x={180} y={210} icon="home" lit size={22} />
           </svg>
         </div>
       </section>
