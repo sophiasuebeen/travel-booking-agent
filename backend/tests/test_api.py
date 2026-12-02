@@ -55,6 +55,7 @@ def test_chat_creates_a_session_and_returns_state(client):
     assert first["reply"] == "Here are 3 flights."
     assert first["stage"] == "choosing_flight"
     assert first["flight_options"] == [{"x": 1}]
+    assert first["trip"] is None
 
     second = client.post("/api/chat", json={"message": "again", "session_id": first["session_id"]}).json()
     assert second["session_id"] == first["session_id"]
@@ -191,3 +192,10 @@ def test_chat_accepts_a_language_and_rejects_unknown_ones(client):
     app.state.runner = fake_runner(app.state.sessions, "Hi!", {})
     assert client.post("/api/chat", json={"message": "hi", "lang": "en"}).status_code == 200
     assert client.post("/api/chat", json={"message": "hi", "lang": "fr"}).status_code == 422
+
+
+def test_chat_returns_the_saved_trip(client):
+    app = client.app
+    trip = {"school": "NYU", "move_in_at": "2027-01-18T10:00:00-05:00", "large_suitcases": 2}
+    app.state.runner = fake_runner(app.state.sessions, "Saved.", {S.STAGE: "choosing_flight", S.TRIP: trip})
+    assert client.post("/api/chat", json={"message": "hi"}).json()["trip"] == trip

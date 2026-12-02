@@ -92,6 +92,7 @@ class ChatResponse(BaseModel):
     ride: dict | None = None
     plan: dict | None = None
     plan_id: str | None = None
+    trip: dict | None = None  # what set_trip_details saved, so the web app can show and edit it
 
 
 @app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(require_access_code)])
@@ -134,6 +135,7 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         ride=state.get(S.RIDE),
         plan=state.get(S.PLAN),
         plan_id=state.get(S.PLAN_ID),
+        trip=state.get(S.TRIP),
     )
 
 
