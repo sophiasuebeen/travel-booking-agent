@@ -1,6 +1,7 @@
 """The agent's tools, driven step by step with a fake ToolContext. No LLM involved."""
 import json
 import uuid
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -84,9 +85,35 @@ def test_choose_flight_rejects_bad_number(ctx):
     assert choose_flight(9, tool_context=ctx)["status"] == "error"
 
 
-def test_no_flights_suggests_relaxing(ctx):
+def test_filters_that_remove_everything_suggest_relaxing(ctx):
+    set_trip(ctx)
+    assert find_flights(direct_only=True, latest_arrival_hour=1, tool_context=ctx)["status"] == "no_results"
+
+
+def test_offline_mode_without_saved_dates_says_so(ctx):
     set_trip(ctx, date_from="2027-01-10", date_to="2027-01-11")  # no fixtures for these days
-    assert find_flights(tool_context=ctx)["status"] == "no_results"
+    result = find_flights(tool_context=ctx)
+    assert result["status"] == "no_data"
+    assert "2027-01-15" in result["message"] and "Offline mode" in result["message"]
+
+
+def test_rejects_past_dates(ctx, monkeypatch):
+    from app.agent import tools
+
+    monkeypatch.setattr(tools, "_today", lambda: date(2027, 1, 16))
+    result = set_trip(ctx)  # departs 2027-01-15, a day before "today"
+    assert result["status"] == "error" and "in the past" in result["message"]
+
+
+def test_instruction_tells_the_model_today():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from app.agent.agent import instruction
+
+    today = datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+    text = instruction()
+    assert today in text and "{today}" not in text
 
 
 def test_state_is_json_serializable(ctx):

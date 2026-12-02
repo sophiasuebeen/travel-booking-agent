@@ -11,6 +11,7 @@ from google.adk.tools import ToolContext
 from app.agent import state as S
 from app.agent.persistence import save_plan, save_trip
 from app.models import ArrivalPlan, HotelOption, RankedFlight, RideEstimate, TripParams
+from app.providers.serpapi import available_flight_dates, use_fixtures
 from app.schools import get_school
 from app.tools.estimate_ride import estimate_ride
 from app.tools.plan import booking_links, check_in_date, itinerary, typical_nightly_rate
@@ -18,6 +19,11 @@ from app.tools.search_flights import DEFAULT_NIGHTLY_HOTEL_USD, search_flights
 from app.tools.search_hotels import search_hotels
 
 MAX_RANGE_DAYS = 7
+SEOUL = ZoneInfo("Asia/Seoul")
+
+
+def _today() -> date:
+    return datetime.now(SEOUL).date()
 
 
 def _error(message: str) -> dict:
@@ -54,6 +60,8 @@ def set_trip_details(
         move_in_at = datetime.combine(move_day, time.fromisoformat(move_in_time), ZoneInfo(sch.tz))
     except ValueError as e:
         return _error(str(e))
+    if start < _today():
+        return _error(f"date_from {start} is in the past (today is {_today()}); ask the user for future dates")
     if end < start:
         return _error("date_to is before date_from")
     if (end - start).days >= MAX_RANGE_DAYS:
@@ -110,6 +118,18 @@ def find_flights(
         direct_premium_usd=direct_premium_usd,
     )
     tool_context.state[S.FLIGHT_OPTIONS] = [r.model_dump(mode="json") for r in ranked]
+    if not ranked and use_fixtures():
+        saved = available_flight_dates()
+        in_range = [d for d in saved if trip.date_from <= d <= trip.date_to]
+        if not in_range:
+            return {
+                "status": "no_data",
+                "message": (
+                    "Offline mode: real flight search is turned off and there is no saved data for these dates. "
+                    f"Saved dates: {', '.join(map(str, saved)) or 'none'}. Tell the user this is a data limit, "
+                    "not a lack of flights."
+                ),
+            }
     if not ranked:
         return {
             "status": "no_results",

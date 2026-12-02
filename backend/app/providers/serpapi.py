@@ -27,6 +27,13 @@ def flights_fixture_path(origin: str, destinations: list[str], day: date) -> Pat
     return FIXTURES / f"google_flights_{origin}_{'-'.join(destinations)}_{day.isoformat()}.json"
 
 
+def available_flight_dates() -> list[date]:
+    """Departure dates we have saved flight fixtures for."""
+    return sorted(
+        date.fromisoformat(p.stem.rsplit("_", 1)[-1]) for p in FIXTURES.glob("google_flights_*.json")
+    )
+
+
 def hotels_fixture_path(near: str, check_in: date, check_out: date) -> Path:
     return FIXTURES / f"google_hotels_{near}_{check_in.isoformat()}_{check_out.isoformat()}.json"
 
