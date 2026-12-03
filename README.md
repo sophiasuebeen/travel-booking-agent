@@ -6,31 +6,20 @@ An AI agent that plans an international student's arrival at a US campus around 
 
 > A ticket that is $510 more can be $102 cheaper overall if it lands the morning of move-in and you skip five hotel nights. Flight search sites don't show that; this agent does.
 
-![Landing page](docs/images/landing-en.jpg)
+![Demo: from a chat message to a confirmed arrival plan](docs/images/demo.gif)
 
 ## The problem
 
 Students flying Seoul → the US plan around dates the school sets: move-in day, move-in hours, storage pickup. Flight sites optimize the ticket, not the gap between landing and move-in. Students end up stitching together flights, hotels and rides by hand.
 
-## What it does
+## What you can do
 
-1. Asks for the school and move-in date (a short step-by-step form, or plain chat in English or Korean). Departure dates default to the 7 days ending on move-in day; suitcases, preferred airlines and a nonstop budget are optional.
-2. Searches real flights (Google Flights via SerpApi) for every day in the range, drops anything that misses move-in, and ranks by **flight + hotel nights + ride**.
-3. Shows the best flight on each preferred airline (e.g. Korean Air, Air Premia) next to the top picks, with its extra cost.
-
-![Flight options ranked by total cost](docs/images/flights.png)
-
-4. Finds hotels within walking distance of school and estimates the airport ride as a range (and suggests the airport shuttle when campus is far from the airport).
-5. Returns an itinerary with the total and hands off to the seller links. It never books or takes payment.
-
-![Arrival plan](docs/images/plan.png)
-
-6. A confirmed plan goes to **My trips**, with an Apple Calendar file (flight, ride, hotel, move-in, with reminders) or a Google Calendar link.
-7. **Sign in with Google** to keep trips in your account across devices. The earlier shared access code still works.
-
-| My trips | Sign in |
-|---|---|
-| ![My trips](docs/images/my-trips.png) | ![Sign-in dialog](docs/images/sign-in.png) |
+- **Plan by move-in date**: pick a school (39 US campuses) and move-in time in a short form, or just say it in chat, in English or Korean.
+- **Compare by total cost**: real flights for every departure day are ranked by flight + hotel nights + airport ride, not by ticket price.
+- **See your preferred airline**: the best Korean Air or Air Premia option sits next to the top picks, with what it costs extra.
+- **Get a hotel and ride**: hotels within walking distance of campus and an estimated ride range (or an airport shuttle when campus is far).
+- **Keep the plan**: confirm it into My trips and add it to Apple or Google Calendar. Booking happens on each seller's site.
+- **Sign in with Google**: trips stay in your account across devices; the shared access code still works.
 
 ## How it works
 
@@ -108,6 +97,65 @@ sudo tailscale funnel --bg 80                              # public HTTPS URL fo
 - The VM's service account has only `roles/aiplatform.user`, so there is no Google key on the server.
 - Postgres and Redis are not exposed outside the compose network, and the VM's public port 80 is closed: traffic arrives only through the Funnel's HTTPS address.
 - In production set `AUTH_COOKIE_SECURE=true` and `CORS_ORIGINS` to the HTTPS address, and add that address to the OAuth client's JavaScript origins.
+
+## Operating cost model
+
+Estimate monthly cost in USD before taxes, credits, and free-tier adjustments:
+
+$$
+\begin{aligned}
+C_{\mathrm{month}} &= C_{\mathrm{fixed}} + C_{\mathrm{AI}} + P_{\mathrm{SerpApi}} + C_{\mathrm{other}} \\
+C_{\mathrm{fixed}} &= H(r_{\mathrm{VM}} + r_{\mathrm{IPv4}}) + D r_{\mathrm{disk}} \\
+C_{\mathrm{AI}} &= \sum_m \frac{T_{\mathrm{in},m}p_{\mathrm{in},m} + T_{\mathrm{out},m}p_{\mathrm{out},m}}{10^6}
+\end{aligned}
+$$
+
+| Variable | Meaning |
+|---|---|
+| $H$ | Running hours per month; 730 is an average-month estimate, not a billing cap |
+| $r_{\mathrm{VM}}, r_{\mathrm{IPv4}}$ | VM and attached public IPv4 prices in USD/hour |
+| $D, r_{\mathrm{disk}}$ | Provisioned disk size in GB and price in USD/GB-month, retained for the whole month |
+| $T_{\mathrm{in},m}, T_{\mathrm{out},m}$ | Total billable input and output tokens for model $m$, including all calls and billable reasoning |
+| $p_{\mathrm{in},m}, p_{\mathrm{out},m}$ | USD per million tokens for model $m$ |
+| $P_{\mathrm{SerpApi}}$ | Monthly subscription price of the selected search plan; not a per-request charge |
+| $C_{\mathrm{other}}$ | Network egress, snapshots, logging, and any other separately billed resources |
+
+This simplified model assumes ordinary uncached text requests within the standard context tier. Use separate rate terms for model-token cache discounts, long contexts, batch/flex usage, or other modalities. Include any billed retries and fallback calls under their actual model. Search caching does not remove Gemini token charges. Postgres and Redis run inside the VM; no separate managed database subscription is included.
+
+### From weekly users to monthly usage
+
+For $U_w$ users per week, let $t_{\mathrm{in}}$ and $t_{\mathrm{out}}$ be the total tokens consumed by one user's **entire planning journey**, across all model calls. For a single-model estimate:
+
+$$
+N = \frac{52}{12}U_w, \qquad C_{\mathrm{AI}} = N\frac{t_{\mathrm{in}}p_{\mathrm{in}} + t_{\mathrm{out}}p_{\mathrm{out}}}{10^6}
+$$
+
+Estimate successful external search requests separately:
+
+$$
+S \approx Nq(1-h), \qquad S \le Q_{\mathrm{selected\ plan}}
+$$
+
+Here $q$ is the number of search lookups per journey and $h$ is the fraction served by local fixtures or Redis instead of SerpApi. A seven-day flight search plus hotel lookups is roughly 8-9 lookups before repeat searches. The free plan has 250 searches/month; Starter is $25/month for 1,000. Use the selected plan's subscription price even when its full allowance is not used. These equations do not automatically upgrade a plan or imply pay-as-you-go overages. Provider quotas and throughput limits still apply.
+
+### Example: one user per week
+
+Rates checked on **2026-12-03** for the observed `us-central1` deployment: `e2-small`, a 20 GB standard persistent disk, one public IPv4 address, and Gemini 3.5 Flash on the global endpoint.
+
+| Item | Assumption | Monthly estimate |
+|---|---|---:|
+| VM | $0.016752855/hour × 730 hours | $12.23 |
+| Public IPv4 | $0.005/hour × 730 hours | $3.65 |
+| Disk | 20 GB × $0.04/GB-month | $0.80 |
+| Gemini | 4.33 users × (30,000 input × $1.50/M + 5,000 output/reasoning × $9.00/M) | $0.39 |
+| SerpApi | Free plan, about 39 searches: 4.33 users × 9 lookups, no cache hits | $0.00 |
+| **Total before other charges and adjustments** | | **$17.07/month** |
+
+The token counts are illustrative assumptions, **not measured averages**. This example assumes no other development/test search usage and a free SerpApi subscription; the account's actual plan and GCP credits were not inspected. At an illustrative exchange rate of KRW 1,500/USD, the total is about **KRW 25,600/month**. Replace the exchange rate and token assumptions with actual usage for budgeting.
+
+VM and attached-IP charges accrue even when nobody uses the app. Stopping the VM stops its compute charge, but retained disks and reserved IPs can remain billable; recalculate those items separately.
+
+Sources: [Compute Engine VM rates](https://cloud.google.com/products/compute/pricing/general-purpose?hl=en), [public IPv4 rates](https://cloud.google.com/vpc/pricing), [disk rates](https://cloud.google.com/products/block-storage), [Vertex AI model rates](https://cloud.google.com/vertex-ai/generative-ai/pricing), [SerpApi plans](https://serpapi.com/pricing).
 
 ## Limits and next steps
 
